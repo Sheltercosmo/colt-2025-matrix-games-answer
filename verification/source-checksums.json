@@ -636,7 +636,7 @@
   "proofs/third-party/real-root-queries/README.md": "9936c26f7234f4b30627e208813557f33c93e8c4600cddf9fcb0515f75b5f546",
   "review/LakeModuleOwnership.lean": "550e1d387153db5d35e07f32685feafe6b953f6922cac93bf8e7c6c1161f7c6b",
   "review/RationalExperimentExamples.lean": "901cb64204130e7ea6d25e0f131ae1da1600d9a9876f53cfb709600da23c2faf",
-  "review/certificate-paper-theorems.tsv": "ec7531f529990f8b56daeb97a680bbd64796c2771c9db659e577ab2e7023aec4",
+  "review/certificate-paper-theorems.tsv": "d4f503d057f769ab20c4a2f0b917e5b8f2f0e331980db2c06f932b2b542709b9",
   "verification/matrix-games/theorem-statements.tsv": "07ecd4c4a83173d7b022a5e301c8c9a4f68c9730705e4c18a3ff660f7edd6bde",
   "verify.py": "cf127fd1fecefebec3cee6b5b4fd8bb29fbab24958ac46573d7ce0dfe38d2fc4"
 }

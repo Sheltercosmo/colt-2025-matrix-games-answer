@@ -1,6 +1,6 @@
 # Equilibrium certificates from noisy payoffs
 
-This guide follows the argument in Haokun Zhou’s *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games*. Each reference points to a Lean source file. The theorem map lists the public declaration names for all 22 numbered statements and formula (F1). [Paper](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Theorem map](../review/certificate-paper-theorems.tsv)
+This guide follows the argument in Haokun Zhou’s *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games*. Each reference points to a Lean source file. The concise paper has 11 numbered statements and formula (F1). Its theorem map lists the corresponding Lean declarations. For detailed estimates and the results summarized in prose, the extended version has its own concordance. [Extended technical version](https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Extended theorem map](https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/review/certificate-paper-theorems.tsv) · [Paper](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Theorem map](../review/certificate-paper-theorems.tsv)
 
 ## The experiment
 
