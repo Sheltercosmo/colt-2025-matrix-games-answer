@@ -9,23 +9,23 @@ How many noisy payoff observations does it take to find an approximate Nash equi
 
 ## The pointwise answer
 
-One query reveals a fresh observation of a chosen entry of a real $n$-by-$m$ matrix $A$. Each cell has a fixed law with its entry as mean and known sub-Gaussian variance proxy $\eta^2$. All draws are independent. A learner must stop almost surely and return an $\epsilon$-equilibrium with probability at least $1-\delta$ on every matrix and every admissible choice of laws. At a fixed $A$, take each learner’s worst expected query count over all admissible cell laws at $A$. The infimum of these costs over globally correct learners is $T_\delta^*(A)$.
+One query reveals a fresh observation of a chosen entry of a real $`n\times m`$ matrix $`A`$. Each cell has a fixed law with its entry as mean and known sub-Gaussian variance proxy $`\eta^2`$. All draws are independent. A learner must stop almost surely and return an $`\epsilon`$-equilibrium with probability at least $`1-\delta`$ on every matrix and every admissible choice of laws. At a fixed $`A`$, take each learner’s worst expected query count over all admissible cell laws at $`A`$. The infimum of these costs over globally correct learners is $`T_\delta^*(A)`$.
 
-For $n,m\ge2$, positive $\epsilon,\eta$, and $0<\delta\le 1/10$, the paper proves, up to universal constants,
+For $`n,m\ge2`$, positive $`\epsilon,\eta`$, and $`0<\delta\le 1/10`$, the paper proves, up to universal constants,
 
-$$
+```math
 T_\delta^*(A)\asymp
 \min_{1\le a\le n,\;1\le b\le m}
 \left\{ma+nb-ab+h_{a,b}(A)\log(1/\delta)\right\}.
-$$
+```
 
-A recommendation using $a$ rows and $b$ columns exposes $ma+nb-ab$ distinct cells to unilateral deviations. The slope $h_{a,b}(A)$ is the infimum of the precision cost among strict recommendations within those support sizes. It depends on how far each deviation is from violating the requested accuracy. The most economical recommendation can change as confidence increases. In an explicit family indexed by $k\ge8$, with $L=\log(1/\delta)\ge4$, the cost has order $\min\{k^2L,k^3+kL\}$. This rules out a single instance-dependent intercept and slope that fit all confidence levels and dimensions within universal factors. [Certificate theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PointwiseCertificateTheorem.lean) · [Support envelope](proofs/matrix-games/MatrixGames/EquilibriumCertificates/SupportEnvelope.lean) · [Counterexample](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ConfidenceSwitch.lean)
+A recommendation using $`a`$ rows and $`b`$ columns exposes $`ma+nb-ab`$ distinct cells to unilateral deviations. The slope $`h_{a,b}(A)`$ is the infimum of the precision cost among strict recommendations within those support sizes. It depends on how far each deviation is from violating the requested accuracy. The most economical recommendation can change as confidence increases. In an explicit family indexed by $`k\ge8`$, with $`L=\log(1/\delta)\ge4`$, the cost has order $`\min\{k^2L,k^3+kL\}`$. This rules out a single instance-dependent intercept and slope that fit all confidence levels and dimensions within universal factors. [Certificate theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PointwiseCertificateTheorem.lean) · [Support envelope](proofs/matrix-games/MatrixGames/EquilibriumCertificates/SupportEnvelope.lean) · [Counterexample](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ConfidenceSwitch.lean)
 
 ## The price of finding the certificate
 
-The pointwise infimum optimizes the choice of globally correct learner separately at each matrix. What can one learner achieve across a whole family? For $n,m\ge3$ and $0<\delta\le1/10$, an explicit family with a hidden row has pointwise cost $\Theta(n+m)$ at each member. The optimal worst-case cost of one globally correct learner on that same family is $\Theta(nm)$. The proof gives both a search lower bound and one learner attaining the upper bound. [Hidden-row theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PlantedFamilyQueryCost.lean)
+The pointwise infimum optimizes the choice of globally correct learner separately at each matrix. What can one learner achieve across a whole family? For $`n,m\ge3`$ and $`0<\delta\le1/10`$, an explicit family with a hidden row has pointwise cost $`\Theta(n+m)`$ at each member. The optimal worst-case cost of one globally correct learner on that same family is $`\Theta(nm)`$. The proof gives both a search lower bound and one learner attaining the upper bound. [Hidden-row theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PlantedFamilyQueryCost.lean)
 
-At every rational confidence level $0<\delta<1$, a verified program encloses $T_\delta^*(A)$ in a rational interval of any prescribed positive rational width, given positive rational $\epsilon,\eta$ and certified rational approximations to the entries of $A$. For common learners the paper gives an exact limit formula for the optimal worst-case competitive ratio. Each level takes a supremum over finite priors of unrestricted support size. [Certified pointwise computation](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ComputingPointwiseQueryCost.lean) · [Competitive limit](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PhysicalCompetitivePriorLimit.lean)
+At every rational confidence level $`0<\delta<1`$, a verified program encloses $`T_\delta^*(A)`$ in a rational interval of any prescribed positive rational width, given positive rational $`\epsilon,\eta`$ and certified rational approximations to the entries of $`A`$. For common learners the paper gives an exact limit formula for the optimal worst-case competitive ratio. Each level takes a supremum over finite priors of unrestricted support size. [Certified pointwise computation](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ComputingPointwiseQueryCost.lean) · [Competitive limit](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PhysicalCompetitivePriorLimit.lean)
 
 ## Reproduce the proofs
 
