@@ -1,4 +1,4 @@
-import MatrixGames.EquilibriumCertificates.StrategyEnergy
+import MatrixGames.EquilibriumCertificates.MixedStrategyPrecision
 
 /-! The geometric certificate on a square random game. The probability is over the
 original iid board, and the cost bound holds for every strict answer on that board. -/
@@ -7,47 +7,26 @@ namespace GameUniqueness.EquilibriumCertificates
 open scoped BigOperators ENNReal Topology
 open Real Filter MeasureTheory Residual ActualSupport ActualDeletion
 
-private theorem row_precision_le_total {R C : Type*} [Fintype R] [Fintype C]
-    {A : R → C → ℝ} {ε : ℝ} (x : StrictAnswer A ε) (η : ℝ) (diffuse : ∀ i, x.p i ≤ 1/2) :
-    η^2 * (∑ i, (1-x.p i)^2 / (rowSlack A ε x.p x.q i)^2) ≤ (precision η x).toReal := by
-  classical
-  have hpos : 0 ≤ (∑ j, if x.q j < 1 then (1-x.q j)^2 / (colSlack A ε x.p x.q j)^2 else 0) := by
-    apply Finset.sum_nonneg; intro j _; split <;> positivity
-  have hh (i) : x.p i < 1 := lt_of_le_of_lt (diffuse i) (by norm_num)
-  simp only [precision, if_pos, hh]
-  rw [ENNReal.toReal_ofReal (by positivity)]
-  nlinarith [mul_nonneg (sq_nonneg η) hpos]
-
 private theorem cost_of_energy {N : ℕ} (hN : (32:ℝ) ≤ N) {A : Fin N → Fin N → ℝ}
     {ε η : ℝ} (he : 0 < ε) (x : StrictAnswer A ε)
     (hen : (N:ℝ) * energy x.p ≤ 8) :
     (N:ℝ)^2 / 8 ≤ footprint x ∧ η^2 * N / (32 * ε^2) ≤ (precision η x).toReal := by
   have npos : (0:ℝ) < N := by linarith
-  have e0 : 0 ≤ energy x.p := Finset.sum_nonneg fun i _ => sq_nonneg _
   have een : energy x.p ≤ 8/N := (le_div_iff₀ npos).mpr (by linarith)
   have diffuse (i) : x.p i ≤ 1/2 := by
     have a : x.p i ^2 ≤ energy x.p :=
       Finset.single_le_sum (fun j _ => sq_nonneg (x.p j)) (Finset.mem_univ i)
     have d : 8/(N:ℝ) ≤ 1/4 := (div_le_iff₀ npos).mpr (by linarith)
     nlinarith [a.trans (een.trans d)]
+  obtain ⟨cells, precisionBound⟩ := row_energy_certificate_bounds x η he (by norm_num) diffuse
+  simp only [Fintype.card_fin] at cells
   constructor
-  · have mass := energy_support x.p x.rowStrategy
-    have h2 := mul_le_mul_of_nonneg_right mass npos.le
-    have h3 := mul_le_mul_of_nonneg_left hen (show 0 ≤ ((support x.p).card : ℝ) by positivity)
-    have hnK : N * (support x.p).card ≤ footprint x := by
-      simp [footprint,cellCount]
-    have hcast : (N:ℝ) * (support x.p).card ≤ footprint x := by exact_mod_cast hnK
-    nlinarith only [h2,h3,hcast]
-  · let S := ∑ i, (1-x.p i)^2 / (rowSlack A ε x.p x.q i)^2
-    have s0 : 0 ≤ S := Finset.sum_nonneg fun i _ => by positivity
-    have inv : 1 ≤ 4*ε^2*energy x.p*S := energy_times_row_precision x he diffuse
-    have lhs := mul_le_mul_of_nonneg_right inv npos.le
-    have rhs := mul_le_mul_of_nonneg_right hen (show 0 ≤ 4*ε^2*S by positivity)
-    have nbound : (N:ℝ) ≤ 32*ε^2*S := by nlinarith only [lhs,rhs]
-    have q := mul_le_mul_of_nonneg_left nbound (sq_nonneg η)
-    apply le_trans _ (row_precision_le_total x η diffuse)
+  · have enCells := mul_le_mul_of_nonneg_right hen (show 0 ≤ (footprint x : ℝ) by positivity)
+    nlinarith only [mul_le_mul_of_nonneg_left cells npos.le, enCells]
+  · have enCharge := mul_le_mul_of_nonneg_right hen
+      (mul_nonneg (sq_nonneg ε) (precision η x).toReal_nonneg)
     apply (div_le_iff₀ (by positivity)).mpr
-    nlinarith only [q]
+    nlinarith only [mul_le_mul_of_nonneg_left precisionBound npos.le, enCharge]
 
 /-- Uniform lower certificate bound for symmetric iid finite-variance entries. Both
 inequalities concern the same strategy pair. No probability over sampling algorithms

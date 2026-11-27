@@ -32,4 +32,41 @@ theorem precision_of_weight_cap {R C : Type*} [Fintype R] [Fintype C]
   change _ ≤ ε^2 * (∑ i, x.p i^2) * ∑ i, (f i)^2
   nlinarith only [bound, mul_le_mul_of_nonneg_left cs (sq_nonneg ε)]
 
+/-- The energy of the row strategy controls both charges of the same certificate.
+Every supported row exposes all columns, and the cap bounds the sensitivity of
+each row deviation from below. The statement applies to rectangular boards. -/
+theorem row_energy_certificate_bounds {R C : Type*} [Fintype R] [Fintype C]
+    {A : R → C → ℝ} {ε a : ℝ} (x : StrictAnswer A ε) (η : ℝ) (he : 0 < ε)
+    (ha : a < 1) (cap : ∀ i, x.p i ≤ a) :
+    (Fintype.card C : ℝ) ≤ energy x.p * (footprint x : ℝ) ∧
+    η^2 * (1-a)^2 ≤ ε^2 * energy x.p * (precision η x).toReal := by
+  classical
+  have en : 0 ≤ energy x.p := Finset.sum_nonneg fun i _ => sq_nonneg _
+  constructor
+  · have cells : Fintype.card C * (support x.p).card ≤ footprint x := by
+      simp [footprint, cellCount]
+    have count : (Fintype.card C : ℝ) * (support x.p).card ≤ footprint x := by
+      exact_mod_cast cells
+    have mass := mul_le_mul_of_nonneg_left (energy_support x.p x.rowStrategy)
+      (show (0:ℝ) ≤ Fintype.card C by positivity)
+    nlinarith only [mass, mul_le_mul_of_nonneg_left count en]
+  · let rows := ∑ i, (1-x.p i)^2 / (rowSlack A ε x.p x.q i)^2
+    have cols : 0 ≤ ∑ j, if x.q j < 1 then
+        (1-x.q j)^2 / (colSlack A ε x.p x.q j)^2 else 0 := by
+      apply Finset.sum_nonneg
+      intro j _
+      split <;> positivity
+    have rowCharge : η^2 * rows ≤ (precision η x).toReal := by
+      have active (i) := (cap i).trans_lt ha
+      simp only [precision, if_pos, active]
+      rw [ENNReal.toReal_ofReal (by positivity)]
+      exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right cols) (sq_nonneg η)
+    have rowBound : (1-a)^2 ≤ ε^2 * energy x.p * rows := by
+      simpa only [rows, div_pow] using precision_of_weight_cap x he ha cap
+    calc
+      η^2 * (1-a)^2 ≤ η^2 * (ε^2 * energy x.p * rows) :=
+        mul_le_mul_of_nonneg_left rowBound (sq_nonneg η)
+      _ = (ε^2 * energy x.p) * (η^2 * rows) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left rowCharge (mul_nonneg (sq_nonneg ε) en)
+
 end GameUniqueness.EquilibriumCertificates

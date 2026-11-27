@@ -74,8 +74,12 @@ def manuscript_references(path):
     require(len(labels) == len(set(labels)), f"Duplicate labels in {path.name}")
     require(refs <= set(labels), f"Missing labels in {path.name}: {sorted(refs - set(labels))}")
     bibliography = set(re.findall(r"\\bibitem\{([^}]+)\}", text))
-    citations = {key.strip() for group in re.findall(r"\\cite\{([^}]+)\}", text) for key in group.split(",")}
-    require(citations <= bibliography, f"Missing citations in {path.name}: {sorted(citations - bibliography)}")
+    citations = {key.strip() for group in re.findall(r"\\cite(?:\[[^\]]*\])*\{([^}]+)\}", text)
+                 for key in group.split(",")}
+    require(citations == bibliography,
+            f"Citation and bibliography keys differ in {path.name}: {sorted(citations ^ bibliography)}")
+    require(not re.search(r"colt-2025-matrix-games-answer/(?:blob|raw)/[^}]+?/paper/", text),
+            f"Link to another edition of the paper in {path.name}")
     statement = r"\\begin\{(?:theorem|lemma|corollary|proposition)\}"
     markers = re.findall(statement + r"(?:\[[^]]*\])?\s*\\label\{([^}]+)\}", text)
     require(len(markers) == len(re.findall(statement, text)), f"Unlabeled numbered statement in {path.name}")
@@ -191,6 +195,7 @@ def main():
     command("build.log", "build")
     command("rational-experiments.log", "env", "lean", "../../review/RationalExperimentExamples.lean")
     command("posterior-dependency.log", "env", "lean", "../../review/PosteriorProofDependencies.lean")
+    command("random-board-dependencies.log", "env", "lean", "../../review/RandomBoardProofDependencies.lean")
     audit = command("axiom-audit.log", "env", "lean", "CertificateAxiomAudit.lean")
     require(f"Verified {len(baseline)} theorem declarations" in audit, "Axiom audit count mismatch")
     replay = command("kernel-replay.log", "env", "lean", "KernelReplay.lean")
