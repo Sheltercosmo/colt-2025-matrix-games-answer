@@ -324,35 +324,35 @@ Restrict to records where the learner returned by the cap. Intersect the expensi
 $\sum_iS_i^2\le1000 C_BT$, and $|Y|\le r/4$. The resulting set $E$
 of augmented reference records still has probability greater than $.22$.
 
-\paragraph{A profitable deviation.} On each such record discard the possible row with $p_i>1/2$, the
-zero contrasts, and all rows with $N_i d_i^2>.002L$ or
-$|S_i|d_i>.002L$. Their combined inverse-square mass is at most
-\[
- r^{-2}+\frac{\sum_iN_i}{.002L}+
-            \frac{\sum_i S_i^2}{(.002L)^2}=O(T/L).
-\]
-Consequently the retained rows have mass at least $C_6h$ for as large
-a constant $C_6$ as we please, by choosing $C_*$ last. For each retained
-row, mixing variances over $[9d_i^2,16d_i^2]$ gives prior probability
-at least $c/(hd_i^2)$ to $\theta_i\in[3d_i,4d_i]$. Throughout this
-interval $\theta_iS_i-N_i\theta_i^2/2\ge-.024L$. Dividing by $M_i$
-shows that the posterior probability of a hit in this row is at least
-$c e^{-.05L}/(h d_i^2)$. Conditional independence now gives a hit
-somewhere with probability at least $1-\exp(-cC_6e^{-.05L})\ge
-.99 e^{-.05L}$, by concavity on $[0,1]$ and the choice of $C_6$.
+\paragraph{A profitable deviation.} Work on one record in $E$. Sum over its nonzero row deviations and put
+$W=\sum_i d_i^{-2}>C_*T/(2L)$. On $[3d_i,4d_i]$ the prior has mass
+at least $c/(h d_i^2)$, by integrating $v$ over $[9d_i^2,16d_i^2]$.
+The interval's posterior probability $\rho_i$ therefore satisfies
+$\rho_i\ge c\,e^{-.02L}e^{-4d_i|S_i|-8d_i^2N_i}/(h d_i^2)$.
+Average these likelihood penalties with weights $d_i^{-2}/W$.
+Convexity of the exponential and Cauchy--Schwarz give
+\begin{equation}\label{eq:hit-aggregation}
+ \sum_i\rho_i\ \ge\ \frac{cW}{h}
+ \exp\left\{- .02L-4\sqrt{\frac{\sum_i S_i^2}{W}}
+                    -8\frac{\sum_i N_i}{W}\right\}.
+\end{equation}
+This estimate includes even a row on which the learner concentrated
+most of its observations. Its influence enters through the total count
+and the total squared score. Choose $C_*$ last. As $L\ge\log10$,
+the last two penalties sum to at most $.03L$, and $cW/h$ can exceed
+any fixed constant $J$. Independence of the posterior shifts then gives
+a hit in at least one interval with probability at least
+$1-\exp\{-J e^{-.05L}\}\ge.99 e^{-.05L}$, by concavity and $1-e^{-J}\ge.99$.
 
-Integrate over $E$, using $M\ge e^{-.02L}$ to change measure. The joint
-mixture probability of $E$ and a hit exceeds $.22\cdot.99\,\delta^{.07}$.
-Except on mixture probability $10^{-3}\delta^3$, the baseline check on
-$E$ ensures $p\cdot\theta\le r$. A hit then increases its row gain by
-$\theta_i-p\cdot\theta\ge3d_i-r\ge2d_i>s_i$. This is an error by the
-original learner on the shifted board. Its mixture error would exceed
-$.22\cdot.99\,\delta^{.07}-10^{-3}\delta^3>\delta$ throughout the
-stated confidence range, contradicting correctness for each fixed board.
-
-We have obtained one strict answer from the learner's own records with
-$K_x\le10000T$ and $LH_x\le C_*T$. Taking the infimum over learners
-completes the lower bound.
+Integrate over $E$ using the likelihood lower bound. The mixture
+probability of $E$ and a hit exceeds $.22\cdot.99\,\delta^{.07}$.
+Except on mixture probability $10^{-3}\delta^3$, the baseline check
+on $E$ implies $p\cdot\theta\le r$. A hit raises its row gain by at
+least $3d_i-r\ge2d_i>s_i$, since $s_i=(1-p_i)d_i$. The original
+learner returned by the cap on $E$, so its error, averaged over fixed
+shifted matrices, exceeds $.22\cdot.99\,\delta^{.07}-10^{-3}\delta^3
+>\delta$. This contradicts global correctness. Thus a single strict
+report pays $K_x+L H_x=O(T)$, as required.
 
 \section{Reading the cost from the payoffs}\label{sec:structure}
 Proposition~\ref{thm:confidence-switch} compares different confidence levels on each of a sequence of games. At a fixed matrix, the integer cost $K_x$ is bounded by $nm$, and one can ask for the exact coefficient of $L$ as confidence increases. The halfspace experiment in Section~\ref{sec:proof} gives this coefficient, including its constant. Recall that $\Gamma_x$ is the greatest information per observation that any sampling design can guarantee against matrices invalidating $x$. Multiple-answer pure-exploration theory gives a general asymptotic framework for this question~\cite{Poiani}.
@@ -382,18 +382,17 @@ Stop looking at time $t=(1-3\kappa)\mathcal H(A)L$, with $\kappa>0$ small. For e
 \]
 A missing row gives infinite worst-row cost. Exchanging players gives the lower bound $m-1$. Uniform strategies and a uniform design attain both bounds at once. Every pair is an equilibrium at the flat matrix, yet the learner still needs these comparisons to rule out changes in other matrices.
 
-For the matching upper bound on an arbitrary matrix, put $k=\max(n-1,m-1)$. Given a payoff vector $r$ of length $d$, choose $z>\max_i r_i-\epsilon$ so that
+Put $k=\max(n-1,m-1)$, $c=\epsilon/\sqrt{k}$, and let
 \[
-       P_i(r)=\frac{1}{1+k((\epsilon+z-r_i)/\epsilon)^2},
-       \qquad \sum_iP_i(r)=1 .
+ f(t)=\sqrt{(1-t)/t},\qquad F(t)=\int_0^t f(s)\,ds,\qquad
+ \Psi(p)=\sum_i F(p_i).
 \]
-The sum decreases from a value greater than one to zero, so $P$ is continuous. For $p=P(r)$,
+The concave function $F$ is continuous at zero. Take a saddle of the continuous concave-convex payoff $p^\top Aq+c\Psi(p)-c\Psi(q)$ on the two simplices, which exists by the minimax theorem. Its coordinates are positive: moving mass $h$ to an unused action gains $2c\sqrt h+o(\sqrt h)$ in that player's own objective, and the change at the donor coordinate and in the linear payoff is $O(h)$. Stationarity on the row simplex now gives $(Aq)_i+c f(p_i)=\lambda$ for every $i$. Subtract the $p$-average and use $\sum_i p_i f(p_i)=\sum_i\sqrt{p_i(1-p_i)}\le\sqrt{n-1}$. We obtain
 \[
- \frac{\epsilon+z-p^\top r}{\epsilon}
-      =k^{-1/2}\sum_i\sqrt{p_i(1-p_i)}
-      \le\sqrt{(d-1)/k}\le1 .
+ s_i=\epsilon+c\Big(f(p_i)-\sum_\ell p_\ell f(p_\ell)\Big)
+            \ge c f(p_i),\qquad t_j\ge c f(q_j).
 \]
-Thus $z\le p^\top r$. Brouwer's fixed-point theorem supplies simultaneous choices $p=P(Aq)$ and $q=P(-A^\top p)$. With the design $w_{ij}=p_iq_j$, the variance factor of row deviation $i$ is $1/p_i-1$, and similarly for columns. The defining equation for $P$ now bounds every variance factor divided by its squared slack by $k/\epsilon^2$, as claimed.
+The corresponding variance factors for design $w_{ij}=p_iq_j$ are exactly $f(p_i)^2$ and $f(q_j)^2$. Thus $\mathcal H(A)\le2\eta^2 k/\epsilon^2$ for every board. The regularizer was chosen so that its derivative equals the standard deviation of a deviation under the product design.
 \end{proof}
 
 \paragraph{An explicit instance formula.}
@@ -403,7 +402,11 @@ Suppose $A_{ij}=\alpha_i+\beta_j$. Let $i_*$ maximize $\alpha_i$ and $j_*$ minim
       \left(\sum_{i\ne i_*}\frac1{(\epsilon+d_i)^2}
                 +\sum_{j\ne j_*}\frac1{(\epsilon+e_j)^2}\right).
 \end{equation}
-The pure saddle gives the upper bound just as in the opening example. For the precision lower bound raise row $i$ by $4(\epsilon+d_i)$. Every valid answer at this alternative places at least $3/4$ of its row mass on $i$. Under Gaussian feedback at $A$, at most one such event can have probability greater than $1/2$. For every other row, a change of measure therefore requires order $\eta^2L/(\epsilon+d_i)^2$ samples from that row. Dropping the largest term costs at most the contribution of the maximizing row excluded from the displayed sum. Lowering columns gives the other sum, and $K_x\ge n+m-1$ for every candidate.
+In fact, if $K_*=n+m-1$ and $H_*$ denotes $\eta^2$ times the gap sum in \eqref{eq:additive}, the certificate envelope lies between $K_*+LH_*/2$ and $K_*+LH_*$. The pure saddle gives the upper bound. For the lower bound choose $k$ maximizing any nonnegative weights $w_i$. Then $\sum_{i\ne k}w_i p_i^2\le w_k(1-p_k)^2$. Summing $1\le2[(1-p_i)^2+p_i^2]$ with weights $w_i$ over $i\ne k$ yields
+\[
+   \tfrac12\sum_{i\ne k}w_i\le\sum_iw_i(1-p_i)^2 .
+\]
+Apply this with $w_i=(\epsilon+d_i)^{-2}$, using $s_i\le\epsilon+d_i$, and repeat for columns. A uniform pair on a flat two-by-two board has precisely half the pure saddle's precision cost, so the coefficient $1/2$ is sharp.
 
 More generally, low rank limits the cost of exposing extra cells. If $r=\mathrm{rank}(A)$ and $H_{\min}=\inf_{x\ \mathrm{strict}}H_x$, the pointwise cost lies between constant multiples of
 \[
@@ -575,7 +578,7 @@ For small $\alpha$, choose $r=c_{n,m}\epsilon\alpha^{-1/(2s-2)}$ so that drawing
 For the matching bound at zero, take $s$ action types per side and duplicate types to fill the rectangle. Perturb a multiple of the identity by independent row and column shifts of size $O_s(r)$. The $2(s-1)$ independent shift coordinates move the two interior equilibrium mixtures. A fixed report meets the tolerance for at most $O_s((\epsilon/r)^{2(s-1)})$ of these games. Taking a sufficiently large constant in $r$ yields one alternative whose good reports have probability at most $\alpha/4$ at zero and at least $\alpha$ at the alternative. Gaussian change of measure costs $O_s(r^2/\eta^2)$ per query and requires binary relative entropy of order at least $\log(1/\delta)$. The coverage bound supplies the remaining cost of order $\alpha$.
 \end{proof}
 
-For two actions per player, the worst pointwise cost at small $\alpha$ thus has order $\alpha+(\eta/\epsilon)^2\alpha^2$. The four entries also determine an individual-game refinement for all sufficiently small $\alpha$. Its radius is the larger of the distance to the closure of games with a unique interior equilibrium and a positive root computed from piecewise monomials of degree at most four. With this radius $r_A$, the cost has order $\alpha(1+\eta^2/r_A^2)$ with universal comparison constants~\cite{FullProof}.
+For two actions per player, the worst pointwise cost at small $\alpha$ thus has order $\alpha+(\eta/\epsilon)^2\alpha^2$. The four entries also determine an individual-game refinement for all sufficiently small $\alpha$. Its radius is the larger of the distance to the closure of games with a unique interior equilibrium and an explicit cutoff obtained from four radicals in the payoffs and the requested accuracy and confidence. With this radius $r_A$, the cost has order $\alpha(1+\eta^2/r_A^2)$ with universal comparison constants~\cite{FullProof}.
 
 \section{Computing the cost at fixed confidence}\label{sec:computing}
 
@@ -654,7 +657,7 @@ At each level $\Theta$ ranges over all finite lists of environments, $\pi$ is a 
 The normalization by $t_i$ makes this a price for relative performance. The target weights and error prices can have different supports. Compactness of the space of finite-horizon policies and finite-dimensional separation give the equality with the supremum at each lattice level. Truncation, smoothing and an independent fallback transfer correctness and cost in both directions as $\gamma_j\downarrow0$~\cite{FullProof}. In (F1) the desired additive accuracy gives a bound on list length. Here each level still contains a supremum over lists of unrestricted finite length.
 
 \paragraph{Scope and formal proofs.}
-The support envelope gives a finite-confidence instance formula, and the hidden-row and Gaussian examples quantify the additional cost of choosing a recommendation. In general aspect ratios the dependence of the constant-confidence minimax cost on the shorter side, as both sides grow, remains open. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/docs/equilibrium-certificates-verification.md}{proof guide} links the full Lean development, including weak-confidence bounds and special cases. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/certificate-paper-theorems.tsv}{theorem map} identifies the declarations used for the numbered results here. The extended version~\cite{FullProof} includes the technical estimates and further proofs.
+The support envelope gives a finite-confidence instance formula, and the hidden-row and Gaussian examples quantify the additional cost of choosing a recommendation. In general aspect ratios the dependence of the constant-confidence minimax cost on the shorter side, as both sides grow, remains open. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/docs/equilibrium-certificates-verification.md}{proof guide} links the full Lean development, including weak-confidence bounds and special cases. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/certificate-paper-theorems.tsv}{theorem map} identifies the declarations used for the numbered results here. The technical proofs~\cite{FullProof} include the technical estimates and further proofs.
 
 
 \appendix
@@ -667,7 +670,7 @@ Suppose each query selects a channel with a known offset and independent standar
 \]
 Then $M$ is the mixture likelihood relative to the reference law and
 \[
- \E_0\phi(M)=\sum_i\E_0\phi(M_i)\le \frac4h\,\E_0\sum_i N_i .
+ \E_0\phi(M)=\sum_i\E_0\phi(M_i)\le \frac{7}{2h}\,\E_0\sum_i N_i .
 \]
 \end{lemma}
 \begin{proof}
@@ -680,18 +683,20 @@ for the remaining variance mixture and the atom at zero gives
  \log M_i(k,z)\ \ge\
  \frac{(z^2-k)\log(1+h/k)}{4h}-\frac14\log(1+k/h).
 \]
-At a fixed count the first term has mean zero. To control it at a
-random count $N$, fix the other observation tapes and the learner's
-private randomness. Then $N$ is a bounded stopping time on this row's
-tape. Let $Z_k$ be its partial sums and $V_k=Z_{k-1}^2/k$. The Gaussian
-fourth moment gives conditional drift at most $-V_k^2+6V_k+3$ for
-$Z_k^4/k$, taking its time-zero value as zero. Summing to $N$ and using
-Cauchy--Schwarz yields $\E\sum_{k\le N}V_k\le7\E N$. Now put
-$f_k=\log(1+h/k)$. Summation by parts for the martingale $Z_k^2-k$
-leaves only the terms $(Z_{k-1}^2-k+1)(f_k-f_{k-1})$ in expectation.
-Since $0\le f_{k-1}-f_k\le2/k$ for $k\ge2$, it follows that
-$\E[(Z_N^2-N)f_N]\ge-14\E N$, with the product zero at $N=0$.
-Using $\log(1+N/h)\le N/h$ and summing over channels gives the bound.
+Write $f_k=\log(1+h/k)$ for $k>0$. The adaptive correction comes from a single submartingale. For Gaussian
+partial sums $Z_k$, set $F_0=0$ and
+\[
+ F_k=(Z_k^2-k)f_k-\frac{Z_k^4}{3k}+13k \qquad(k\ge1).
+\]
+For $k\ge2$ let $V=Z_{k-1}^2/k$. The first term has conditional
+drift at least $-2V$, since $0\le f_{k-1}-f_k\le2/k$. The drift of
+$Z_k^4/k$ is at most $-V^2+6V+3$ by the Gaussian fourth moment.
+Thus the drift of $F_k$ is at least $(V-6)^2/3$. Also $\E F_1=12$.
+Fix the other channel tapes and the private random seed. The local count
+$N_i$ is now a bounded stopping time on its own tape, so $\E F_{N_i}\ge0$.
+The nonnegative fourth-order term and $h\log(1+N_i/h)\le N_i$ give
+$4h\,\E\log M_i\ge-14\,\E N_i$, with $M_i(0,0)=1$.
+Summing over channels proves the lemma.
 \end{proof}
 
 \begin{thebibliography}{9}
@@ -699,7 +704,7 @@ Using $\log(1+N/h)\le N/h$ and summing over channels gives the bound.
 \bibitem{Maiti} A. Maiti. \href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem: Optimal instance-dependent sample complexity for finding Nash equilibrium in two player zero-sum matrix games}. COLT, PMLR 291, 6230--6234, 2025.
 \bibitem{MJR} A. Maiti, K. Jamieson and L. Ratliff. \href{https://proceedings.mlr.press/v206/maiti23a.html}{Instance-dependent sample complexity bounds for zero-sum matrix games}. AISTATS, PMLR 206, 9429--9469, 2023.
 \bibitem{Poiani} R. Poiani, M. Bernasconi and A. Celli. \href{https://arxiv.org/abs/2505.22473}{Pure exploration with infinite answers}. arXiv:2505.22473, 2025.
-\bibitem{FullProof} H. Zhou. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/paper/equilibrium-certificates-and-the-price-of-confidence.pdf}{Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games}. Extended technical version, with \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/review/certificate-paper-theorems.tsv}{manuscript-to-Lean concordance}.
+\bibitem{FullProof} H. Zhou. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/paper/technical-proofs.pdf}{Equilibrium Certificates in Noisy Matrix Games: Technical Proofs}. With \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/technical-proof-theorems.tsv}{manuscript-to-Lean concordance}.
 \bibitem{ZhouWeights} H. Zhou. \emph{How Accurately Must a Random Matrix Game Be Solved to Recover Its Strategy Weights?} Companion manuscript. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/proofs/matrix-games/Extensions/NearOptimalStrategyRigidity.lean\#L325}{Formal weight-rigidity theorem}.
 \bibitem{ZhouRecovery} H. Zhou. \emph{A Logarithmic Sample Gap Between Policy Recovery and Low Exploitability in Random Zero-Sum Games}. Companion manuscript. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/proofs/matrix-games/MatrixGames/EquilibriumCertificates/TypicalGaussianBoardLowerBound.lean\#L230}{Formal Gaussian lower bound}.
 \end{thebibliography}

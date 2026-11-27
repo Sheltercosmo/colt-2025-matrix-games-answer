@@ -1,6 +1,14 @@
 # Equilibrium certificates from noisy payoffs
 
-This guide follows the argument in Haokun Zhou’s *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games*. Each reference points to a Lean source file. The concise paper has 11 numbered statements and formula (F1). Its theorem map lists the corresponding Lean declarations. For detailed estimates and the results summarized in prose, the extended version has its own concordance. [Extended technical version](https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Extended theorem map](https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/5fe75d1118555a705b5fc884be8586caa3657127/review/certificate-paper-theorems.tsv) · [Paper](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Theorem map](../review/certificate-paper-theorems.tsv)
+This guide connects the results of *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games* to their proofs. The reader’s edition introduces the experiment and its applications. The technical proofs derive the bounds and give a concordance of 70 public declaration references, including the 52 references from the first technical edition. [Reader’s edition](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Technical proofs](../paper/technical-proofs.pdf) · [Technical concordance](../review/technical-proof-theorems.tsv) · [Reader’s theorem map](../review/certificate-paper-theorems.tsv)
+
+Three shorter arguments are worth reading alongside their formal statements.
+
+- An inverse-square weighting of the rowwise likelihood penalties lets the proof apply Jensen’s inequality after summing over deviations. The operational lower bound uses this lemma in the augmented row experiment. [Weighted posterior sum](../proofs/matrix-games/MatrixGames/EquilibriumCertificates/PosteriorHitAggregation.lean) · [Application to the sampled game](../proofs/matrix-games/MatrixGames/EquilibriumCertificates/PosteriorReportRisk.lean)
+- For additive payoffs, summing the squared mass outside a largest-weight coordinate gives a factor-two precision bound. The uniform binary example attains equality. [Inequality and sharpness](../proofs/matrix-games/MatrixGames/EquilibriumCertificates/AdditivePayoffCertificate.lean)
+- In the two-by-two weak-confidence problem, four explicit cutoffs determine the radius. The formal statement handles zero boundary weights and zero interaction. [Four-radical formula](../proofs/matrix-games/MatrixGames/EquilibriumCertificates/BinaryProfileReduction.lean)
+
+For the exact worst-case high-confidence coefficient, the technical paper obtains a product allocation by differentiating a concave regularizer at an interior saddle. The Lean proof derives the same coefficient from a clipped monotone best-response term. [Extremal product allocation](../proofs/matrix-games/MatrixGames/EquilibriumCertificates/UniversalDesignCharacteristic.lean)
 
 ## The experiment
 

@@ -14,6 +14,7 @@ PROJECT = ROOT / "proofs" / "matrix-games"
 EVIDENCE = ROOT / "verification" / "matrix-games"
 PUBLIC_IMPORT = "MatrixGames.EquilibriumCertificates"
 PAPER = ROOT / "paper" / "equilibrium-certificates-and-the-price-of-confidence.tex"
+TECHNICAL_PAPER = ROOT / "paper" / "technical-proofs.tex"
 
 
 def require(condition, message):
@@ -66,26 +67,88 @@ def theorem_index(path):
     return rows
 
 
-def verify_manuscript(rows):
-    text = re.sub(r"(?<!\\)%[^\n]*", "", PAPER.read_text(encoding="utf-8"))
+def manuscript_references(path):
+    text = re.sub(r"(?<!\\)%[^\n]*", "", path.read_text(encoding="utf-8"))
     labels = re.findall(r"\\label\{([^}]+)\}", text)
     refs = set(re.findall(r"\\(?:ref|eqref|pageref)\{([^}]+)\}", text))
-    require(len(labels) == len(set(labels)) and refs <= set(labels), "Missing or duplicate manuscript labels")
+    require(len(labels) == len(set(labels)), f"Duplicate labels in {path.name}")
+    require(refs <= set(labels), f"Missing labels in {path.name}: {sorted(refs - set(labels))}")
     bibliography = set(re.findall(r"\\bibitem\{([^}]+)\}", text))
     citations = {key.strip() for group in re.findall(r"\\cite\{([^}]+)\}", text) for key in group.split(",")}
-    require(citations <= bibliography, "Missing bibliography key")
+    require(citations <= bibliography, f"Missing citations in {path.name}: {sorted(citations - bibliography)}")
     statement = r"\\begin\{(?:theorem|lemma|corollary|proposition)\}"
     markers = re.findall(statement + r"(?:\[[^]]*\])?\s*\\label\{([^}]+)\}", text)
-    require(len(markers) == len(re.findall(statement, text)), "A numbered statement has no label")
-    require(r"\tag{F1}" in text, "Missing formula F1")
-    public = {(mod.split(".")[-1], name.split(".")[-1]) for mod, name, _ in rows if not name.startswith("_private.")}
-    with (ROOT / "review/certificate-paper-theorems.tsv").open(encoding="utf-8", newline="") as stream:
-        mapping = list(csv.DictReader(stream, delimiter="\t"))
-    require({r["manuscript_locator"] for r in mapping} == set(markers) | {"F1"},
-            "The manuscript and the claim map disagree")
+    require(len(markers) == len(re.findall(statement, text)), f"Unlabeled numbered statement in {path.name}")
+    require(text.count(r"\tag{F1}") == 1, f"Expected a single formula F1 in {path.name}")
+    return text, set(labels) | {"F1"}, set(markers) | {"F1"}
+
+
+def claim_map(filename, public):
+    with (ROOT / "review" / filename).open(encoding="utf-8", newline="") as stream:
+        reader = csv.reader(stream, delimiter="\t")
+        require(next(reader) == ["manuscript_locator", "lean_module", "declaration"],
+                f"Invalid claim map header in {filename}")
+        mapping = [tuple(row) for row in reader]
+    require(mapping and len(mapping) == len(set(mapping)), f"Empty or duplicate claim map rows in {filename}")
     for row in mapping:
-        require((row["lean_module"], row["declaration"]) in public, f"Missing Lean declaration: {row}")
-    print(f"Matched {len(markers)} numbered statements and F1 to {len(mapping)} declaration references.", flush=True)
+        require(len(row) == 3 and row[0] and row[1:] in public, f"Invalid Lean declaration in {filename}: {row}")
+    return mapping
+
+
+def verify_manuscript(rows):
+    public = {(mod.split(".")[-1], name.split(".")[-1]) for mod, name, _ in rows if not name.startswith("_private.")}
+    _, _, reader_statements = manuscript_references(PAPER)
+    reader_map = claim_map("certificate-paper-theorems.tsv", public)
+    require({locator for locator, _, _ in reader_map} == reader_statements, "The reader paper and its claim map disagree")
+    print(f"Matched {len(reader_statements) - 1} numbered statements and F1 to {len(reader_map)} declaration references.",
+          flush=True)
+
+    text, labels, statements = manuscript_references(TECHNICAL_PAPER)
+    technical_map = claim_map("technical-proof-theorems.tsv", public)
+    locators = {locator for locator, _, _ in technical_map}
+    require(locators <= labels, f"Technical claim map refers to missing labels: {sorted(locators - labels)}")
+    require(statements <= locators, f"Unmapped technical statements: {sorted(statements - locators)}")
+    require(set(reader_map) <= set(technical_map), "Technical map is missing reader-paper endpoints")
+
+    # Of the extended edition's 52 locator/declaration associations, the reader
+    # map already accounts for 29. Retain the other 23 exact associations.
+    technical_only_legacy = {
+        "lem:integrated-radius": ["CommonAnswerRadius.pointwise_radius_lower"],
+        "thm:confidence": ["MinimaxConfidenceTheorem.minimax_confidence_decomposition"],
+        "lem:valid": ["CandidateValidation.validation_risk", "ValidationEpisode.endTime_budget",
+                      "ValidationByDualityGap.fixed_candidate_validation", "ValidationByDualityGap.validation_by_duality_gap"],
+        "thm:thin": ["ShortSideMinimax.short_side_procedure", "ShortSideMinimax.fixed_short_side_minimax"],
+        "thm:high": ["RectangularCompetitiveUpper.rectangular_competitive_bounds"],
+        "lem:paired-coverage": ["PairedActionCoverage.pointwise_ge_paired_action_coverage"],
+        "thm:weak-search": ["AllConfidenceDiscovery.competitive_discovery_all_confidences"],
+        "thm:iw-thin": ["RareSuccessMinimaxLower.rare_success_minimax_lower",
+                        "ShortSideAllConfidences.two_column_minimax_all_confidences"],
+        "thm:weak-two-by-two-profile": ["BinaryRareSuccessTheorem.binary_rare_success_bounds",
+                                       "BinaryQuarticProfile.profile_at_quarticRoot", "BinaryCycleClosure.distance_to_mixed_closure"],
+        "lem:noise": ["EffectiveSubgaussianNoiseNet.effective_noise_net"],
+        "lem:outputs": ["ComputableLotterySize.uniform_outputs_rational_size"],
+        "th:profile": ["LocalAdaptationTheorem.local_profile_characterization", "LocalAdaptationTheorem.competitive_order_of_profile",
+                       "ComputableAdaptationProfile.adaptationBracket_correct", "ComputedAdaptationLearner.adaptationLearner_correct",
+                       "ComputedAdaptationLearner.localDigits_correct"],
+    }
+    for locator, endpoints in technical_only_legacy.items():
+        for endpoint in endpoints:
+            require((locator, *endpoint.split(".")) in technical_map, f"Missing {endpoint} at {locator}")
+    refinements = {"th:additive", "eq:weighted-squares", "th:sharp", "eq:stopped-charge",
+                   "eq:hit-aggregation", "eq:binary-cutoffs", "lem:public-history-duality"}
+    require(refinements <= locators, f"Unmapped technical refinements: {sorted(refinements - locators)}")
+
+    prefix = "https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/"
+    link = prefix + "MatrixGames/EquilibriumCertificates/#1.lean"
+    require(r"\newcommand{\leanref}[2]{\href{" + link + "}{#2}}" in text, "Unexpected technical Lean link target")
+    links = re.findall(r"\\leanref\{([^{}]+)\}\{", text)
+    require(links and len(links) == len(re.findall(r"\\leanref\b(?!\})", text)), "Malformed technical Lean links")
+    for module in set(links):
+        require(re.fullmatch(r"[A-Za-z]\w*", module) and
+                (PROJECT / "MatrixGames/EquilibriumCertificates" / (module + ".lean")).is_file(),
+                f"Missing technical proof module: {module}")
+    print(f"Matched {len(locators)} technical results to {len(technical_map)} declaration references "
+          f"and checked {len(links)} source links.", flush=True)
 
 
 def main():
@@ -127,6 +190,7 @@ def main():
     command("module-ownership.log", "env", "lean", "--run", "../../review/LakeModuleOwnership.lean")
     command("build.log", "build")
     command("rational-experiments.log", "env", "lean", "../../review/RationalExperimentExamples.lean")
+    command("posterior-dependency.log", "env", "lean", "../../review/PosteriorProofDependencies.lean")
     audit = command("axiom-audit.log", "env", "lean", "CertificateAxiomAudit.lean")
     require(f"Verified {len(baseline)} theorem declarations" in audit, "Axiom audit count mismatch")
     replay = command("kernel-replay.log", "env", "lean", "KernelReplay.lean")

@@ -1,5 +1,5 @@
 import MatrixGames.EquilibriumCertificates.CappedPosteriorRisk
-import MatrixGames.EquilibriumCertificates.TrimmedReportRisk
+import MatrixGames.EquilibriumCertificates.PosteriorReportRisk
 import MatrixGames.EquilibriumCertificates.PaddedGaussianReports
 
 /-! # Posterior risk on one augmented row experiment -/
@@ -72,7 +72,7 @@ theorem augmented_row_risk (P : Rule n m) (A : Fin n → Fin m → ℝ) (f : Ans
     let xs := gaussianRecord Q A Prod.fst t y
     have si := validatedReport_strategies P f hf H (pastPrefix H y)
     obtain ⟨_,mass,margin,_,loc,energy,_⟩ := good y hy
-    have risk := trimmed_row_report_risk A ε (x y) si.1 si.2 xs hr hh hL mass margin scale
+    have risk := all_rows_report_risk A ε (x y) si.1 si.2 xs hr hh hL mass margin scale
       (gaussianRecord_total Q A t y).le energy loc
     haveI (i : Fin n) : IsProbabilityMeasure (rowPosterior h (recordCount xs i) (recordSum xs i)) :=
       rowPosterior_probability hh _ _ (no_data_zero_sum xs i)

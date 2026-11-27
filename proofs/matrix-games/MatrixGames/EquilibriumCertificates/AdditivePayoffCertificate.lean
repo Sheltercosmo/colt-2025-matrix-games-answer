@@ -37,48 +37,57 @@ private theorem additive_col_slack (u : R → ℝ) (v : C → ℝ) (ε : ℝ) {p
     colSlack (additivePayoff u v) ε p q j = ε+v j-(∑ l, v l*q l) := by
   rw [colSlack,additive_baseline u v hp hq,additive_column u v hp]; ring
 
-/-- At most one coordinate can have weight above one half. Dropping this
-coordinate loses no more inverse-square mass than dropping a maximum weight. -/
+/-- The squared mass outside a distinguished coordinate pays for the loss
+from the other coordinates. The universal factor two is attained on a
+uniform two-action simplex with equal weights. -/
+theorem weighted_deviation_squares (p w : I → ℝ) (hp : IsStrategy p) (k : I)
+    (hw : ∀ i, 0 ≤ w i) (largest : ∀ i, w i ≤ w k) :
+    (∑ i ∈ Finset.univ.erase k, w i) ≤ 2 * ∑ i, w i * (1-p i)^2 := by
+  classical
+  let J := Finset.univ.erase k
+  have mass : ∑ i ∈ J, p i = 1-p k := by
+    linarith [Finset.sum_erase_add Finset.univ p (Finset.mem_univ k), hp.2]
+  have saved : (∑ i ∈ J, w i * (p i)^2) ≤ w k * (1-p k)^2 := calc
+    _ ≤ ∑ i ∈ J, (w k * (1-p k)) * p i := by
+      apply Finset.sum_le_sum
+      intro i hi
+      have hi' : p i ≤ 1-p k := (Finset.single_le_sum (fun j _ => hp.1 j) hi).trans_eq mass
+      calc
+        _ ≤ w k * (p i)^2 := mul_le_mul_of_nonneg_right (largest i) (sq_nonneg _)
+        _ ≤ _ := by
+          rw [sq, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hi' (hw k)) (hp.1 i)
+    _ = _ := by rw [← Finset.mul_sum, mass]; ring
+  have split : (∑ i ∈ J, w i) ≤ 2 * ((∑ i ∈ J, w i * (1-p i)^2) +
+          ∑ i ∈ J, w i * (p i)^2) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i _
+    nlinarith only [mul_nonneg (hw i) (sq_nonneg (2*p i-1))]
+  change (∑ i ∈ J, w i) ≤ _
+  rw [← Finset.sum_erase_add Finset.univ (fun i => w i * (1-p i)^2) (Finset.mem_univ k)]
+  exact split.trans (by dsimp only [J] at *; linarith)
+
 private theorem margin_sum_lower (p s d : I → ℝ) (hp : IsStrategy p) (k : I)
     (hd : ∀ i, 0<d i) (hmax : ∀ i, d k≤d i) (hs : ∀ i, p i<1 → 0<s i)
     (hds : ∀ i, s i≤d i) :
     (∑ i ∈ Finset.univ.erase k, 1/(d i)^2) ≤
-      4*∑ i, if p i<1 then (1-p i)^2/(s i)^2 else 0 := by
-  classical
-  let w i := 1/(d i)^2
-  let J := Finset.univ.filter fun i => p i≤1/2
-  have hw i : 0≤w i := by dsimp [w]; positivity
-  have hmaxw i : w i≤w k := one_div_le_one_div_of_le (sq_pos_of_pos (hd k))
-    (pow_le_pow_left₀ (hd k).le (hmax i) _)
-  have lose : ∑ i ∈ Finset.univ.erase k, w i ≤ ∑ i ∈ J, w i := by
-    by_cases h : ∃ j, 1/2 < p j
-    · obtain ⟨j,hj⟩ := h
-      have eq : J=Finset.univ.erase j := by
-        ext i; simp only [J,Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_erase, and_true]
-        constructor
-        · rintro hl rfl; linarith
-        · intro hn; exact le_of_not_gt (fun ht => hn (heavy_unique hp ht hj))
-      rw [eq]
-      linarith [Finset.sum_erase_add Finset.univ w (Finset.mem_univ k),
-        Finset.sum_erase_add Finset.univ w (Finset.mem_univ j),hmaxw j]
-    · have eq : J=Finset.univ := by
-        ext i; simp only [J,Finset.mem_filter,Finset.mem_univ,true_and,iff_true]
-        exact le_of_not_gt fun hh => h ⟨i,hh⟩
-      rw [eq]; exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ => hw i)
-  refine lose.trans ?_
-  rw [Finset.mul_sum,Finset.sum_filter]
-  apply Finset.sum_le_sum; intro i _
-  by_cases hl : p i≤1/2
-  · have hi : p i<1 := by linarith
-    rw [if_pos hi,if_pos hl]
-    dsimp [w]
-    have sq : (s i)^2 ≤ (d i)^2 := pow_le_pow_left₀ (hs i hi).le (hds i) 2
-    have lo : 1≤4*(1-p i)^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hl)]
-    have nn : (0:ℝ)≤4*(1-p i)^2 := by positivity
-    rw [←mul_div_assoc]
-    apply (div_le_div_iff₀ (sq_pos_of_pos (hd i)) (sq_pos_of_pos (hs i hi))).mpr
-    simpa only [one_mul] using sq.trans (by nlinarith [mul_le_mul_of_nonneg_right lo (sq_nonneg (d i))])
-  · rw [if_neg hl]; split <;> positivity
+      2*∑ i, if p i<1 then (1-p i)^2/(s i)^2 else 0 := by
+  have trim := weighted_deviation_squares p (fun i => 1/(d i)^2) hp k
+    (fun _ => by positivity) (fun i => one_div_le_one_div_of_le (sq_pos_of_pos (hd k))
+      (pow_le_pow_left₀ (hd k).le (hmax i) _))
+  apply trim.trans
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  apply Finset.sum_le_sum
+  intro i _
+  by_cases hi : p i < 1
+  · simp only [if_pos hi]
+    change (1 / d i ^ 2) * (1-p i)^2 ≤ _
+    rw [one_div, mul_comm, ← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (sq_pos_of_pos (hs i hi))
+      (pow_le_pow_left₀ (hs i hi).le (hds i) 2)
+  · have hle : p i ≤ 1 := (Finset.single_le_sum (fun j _ => hp.1 j) (Finset.mem_univ i)).trans_eq hp.2
+    simp [hi, le_antisymm hle (le_of_not_gt hi)]
 
 def additiveGapSum (u : R → ℝ) (v : C → ℝ) [DecidableEq R] [DecidableEq C]
     (i₀ : R) (j₀ : C) (ε : ℝ) : ℝ :=
@@ -97,7 +106,7 @@ variable [DecidableEq R] [DecidableEq C]
 private theorem additive_precision_lower (u : R → ℝ) (v : C → ℝ) (i₀ : R) (j₀ : C)
     (bestR : ∀ i, u i≤u i₀) (bestC : ∀ j, v j₀≤v j) {ε : ℝ} (hε : 0<ε)
     (η : ℝ) (x : StrictAnswer (additivePayoff u v) ε) :
-    ENNReal.ofReal (η^2 * additiveGapSum u v i₀ j₀ ε / 4) ≤ precision η x := by
+    ENNReal.ofReal (η^2 * additiveGapSum u v i₀ j₀ ε / 2) ≤ precision η x := by
   have rowB : (∑ i, x.p i*u i) ≤ u i₀ := calc
     _ ≤ ∑ i, x.p i*u i₀ := Finset.sum_le_sum fun i _ =>
       mul_le_mul_of_nonneg_left (bestR i) (x.rowStrategy.1 i)
@@ -164,13 +173,13 @@ theorem pure_additive_cost (u : R → ℝ) (v : C → ℝ) (i₀ : R) (j₀ : C)
       simp only [x,pureAdditiveAnswer,unitWeight,if_pos rfl,ite_true,lt_self_iff_false,ite_false,add_zero]
       exact Finset.sum_congr rfl fun j hj => by simp [(Finset.mem_erase.mp hj).1]
 
-/-- Additive payoffs have a closed certificate formula to within factor four
+/-- Additive payoffs have a closed certificate formula to within the sharp factor two
 for every positive tolerance, every confidence price, and arbitrary ties. -/
-theorem additive_certificate_bounds (u : R → ℝ) (v : C → ℝ) (i₀ : R) (j₀ : C)
+theorem additive_certificate_bounds_sharp (u : R → ℝ) (v : C → ℝ) (i₀ : R) (j₀ : C)
     (bestR : ∀ i, u i≤u i₀) (bestC : ∀ j, v j₀≤v j) {ε : ℝ} (hε : 0<ε) (η : ℝ) (L : ℝ≥0∞) :
     let K := (cellCount (Fintype.card R) (Fintype.card C) 1 1 : ℝ≥0∞)
     let H := η^2*additiveGapSum u v i₀ j₀ ε
-    K + L*ENNReal.ofReal (H/4) ≤ certificateEnvelope (additivePayoff u v) ε η L ∧
+    K + L*ENNReal.ofReal (H/2) ≤ certificateEnvelope (additivePayoff u v) ε η L ∧
     certificateEnvelope (additivePayoff u v) ε η L ≤ K + L*ENNReal.ofReal H := by
   constructor
   · apply le_iInf; intro x
@@ -181,6 +190,20 @@ theorem additive_certificate_bounds (u : R → ℝ) (v : C → ℝ) (i₀ : R) (
     have hc := pure_additive_cost u v i₀ j₀ bestR bestC hε η
     refine (iInf_le (fun x : StrictAnswer (additivePayoff u v) ε => (footprint x:ℝ≥0∞)+L*precision η x) x).trans_eq ?_
     rw [show footprint x = _ from hc.1,show precision η x = _ from hc.2]
+
+/-- Additive payoffs have a closed certificate formula to within factor four
+for every positive tolerance, every confidence price, and arbitrary ties. -/
+theorem additive_certificate_bounds (u : R → ℝ) (v : C → ℝ) (i₀ : R) (j₀ : C)
+    (bestR : ∀ i, u i≤u i₀) (bestC : ∀ j, v j₀≤v j) {ε : ℝ} (hε : 0<ε) (η : ℝ) (L : ℝ≥0∞) :
+    let K := (cellCount (Fintype.card R) (Fintype.card C) 1 1 : ℝ≥0∞)
+    let H := η^2*additiveGapSum u v i₀ j₀ ε
+    K + L*ENNReal.ofReal (H/4) ≤ certificateEnvelope (additivePayoff u v) ε η L ∧
+    certificateEnvelope (additivePayoff u v) ε η L ≤ K + L*ENNReal.ofReal H := by
+
+  have h := additive_certificate_bounds_sharp u v i₀ j₀ bestR bestC hε η L
+  refine ⟨le_trans (add_le_add_left (mul_le_mul_left' (ENNReal.ofReal_le_ofReal ?_) L) _) h.1, h.2⟩
+  have gap : 0 ≤ additiveGapSum u v i₀ j₀ ε := by unfold additiveGapSum; positivity
+  nlinarith [mul_nonneg (sq_nonneg η) gap]
 
 /-- Explicit pointwise complexity for every additive matrix. The confidence
 formula includes all ties, and the algorithms in the operational optimum must
@@ -213,4 +236,29 @@ theorem additive_pointwise_bounds {n m : ℕ} [Nontrivial (Fin n)] [Nontrivial (
   rw [mul_assoc]
 
 end
+/-- At unit tolerance and unit noise, the uniform pair on the additive zero
+two-by-two board has precision one, while its specified pure saddle has
+precision two. The factor one half in the additive comparison is attained. -/
+theorem binary_additive_half_attained :
+    let z : Fin 2 → ℝ := fun _ => 0
+    let y := pureAdditiveAnswer z z 0 0 (fun _ => le_rfl) (fun _ => le_rfl) (by norm_num : (0:ℝ)<1)
+    ∃ x : StrictAnswer (additivePayoff z z) 1,
+      (∀ i, x.p i = 1/2 ∧ x.q i = 1/2) ∧
+      precision 1 x = 1 ∧ precision 1 y = 2 := by
+  dsimp only
+  let z : Fin 2 → ℝ := fun _ => 0
+  let w : Fin 2 → ℝ := fun _ => 1/2
+  have simplex : IsStrategy w := by
+    constructor
+    · intro i; norm_num [w]
+    · norm_num [w, Fin.sum_univ_two]
+  let x : StrictAnswer (additivePayoff z z) 1 := {
+    p := w, q := w, rowStrategy := simplex, colStrategy := simplex,
+    rowStrict := by intro i _; norm_num [rowSlack, baseline, rowPay, additivePayoff, z],
+    colStrict := by intro i _; norm_num [colSlack, baseline, rowPay, colPay, additivePayoff, z] }
+  refine ⟨x, fun _ => ⟨rfl,rfl⟩, ?_, ?_⟩
+  · norm_num [precision, x, w, rowSlack, colSlack, baseline, rowPay, colPay, additivePayoff, z, Fin.sum_univ_two]
+  · norm_num [precision, pureAdditiveAnswer, unitWeight, rowSlack, colSlack, baseline, rowPay, colPay,
+      additivePayoff, Fin.sum_univ_two]
+
 end GameUniqueness.EquilibriumCertificates
