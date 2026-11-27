@@ -1,0 +1,20 @@
+name = "colt_matrix_games"
+version = "1.0.0"
+defaultTargets = ["CertificateAxiomAudit"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.19.0"
+git = "https://github.com/leanprover-community/mathlib4.git"
+
+[[lean_lib]]
+name = "MatrixGames"
+globs = ["MatrixGames.+"]
+
+[[lean_lib]]
+name = "CertificateAxiomAudit"
+
+[[lean_lib]]
+name = "NearOptimalStrategyRigidity"
+srcDir = "Extensions"

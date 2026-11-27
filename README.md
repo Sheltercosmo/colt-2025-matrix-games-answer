@@ -1,0 +1,38 @@
+# An answer to the COLT 2025 open question on noisy matrix games
+
+**Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games**  
+Haokun Zhou
+
+[Read the paper (PDF)](paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [LaTeX source](paper/equilibrium-certificates-and-the-price-of-confidence.tex) · [Guide to the proofs](docs/equilibrium-certificates-verification.md) · [Manuscript-to-Lean theorem map](review/certificate-paper-theorems.tsv)
+
+How many noisy payoff observations does it take to find an approximate Nash equilibrium of a given zero-sum game? Arnab Maiti posed this question at COLT 2025. The paper answers it for the pointwise optimum and measures the additional cost of using one learner across unknown games. [Original open problem, PMLR 291](https://proceedings.mlr.press/v291/maiti25b.html)
+
+## The pointwise answer
+
+One query reveals a fresh observation of a chosen entry of a real $n$-by-$m$ matrix $A$. Each cell has a fixed law with its entry as mean and known sub-Gaussian variance proxy $\eta^2$. All draws are independent. A learner must stop almost surely and return an $\epsilon$-equilibrium with probability at least $1-\delta$ on every matrix and every admissible choice of laws. At a fixed $A$, take each learner’s worst expected query count over all admissible cell laws at $A$. The infimum of these costs over globally correct learners is $T_\delta^*(A)$.
+
+For $n,m\ge2$, positive $\epsilon,\eta$, and $0<\delta\le 1/10$, the paper proves, up to universal constants,
+
+$$
+T_\delta^*(A)\asymp
+\min_{1\le a\le n,\;1\le b\le m}
+\left\{ma+nb-ab+h_{a,b}(A)\log(1/\delta)\right\}.
+$$
+
+A recommendation using $a$ rows and $b$ columns exposes $ma+nb-ab$ distinct cells to unilateral deviations. The slope $h_{a,b}(A)$ is the infimum of the precision cost among strict recommendations within those support sizes. It depends on how far each deviation is from violating the requested accuracy. The most economical recommendation can change as confidence increases. In an explicit family indexed by $k\ge8$, with $L=\log(1/\delta)\ge4$, the cost has order $\min\{k^2L,k^3+kL\}$. This rules out a single instance-dependent intercept and slope that fit all confidence levels and dimensions within universal factors. [Certificate theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PointwiseCertificateTheorem.lean) · [Support envelope](proofs/matrix-games/MatrixGames/EquilibriumCertificates/SupportEnvelope.lean) · [Counterexample](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ConfidenceSwitch.lean)
+
+## The price of finding the certificate
+
+The pointwise infimum optimizes the choice of globally correct learner separately at each matrix. What can one learner achieve across a whole family? For $n,m\ge3$ and $0<\delta\le1/10$, an explicit family with a hidden row has pointwise cost $\Theta(n+m)$ at each member. The optimal worst-case cost of one globally correct learner on that same family is $\Theta(nm)$. The proof gives both a search lower bound and one learner attaining the upper bound. [Hidden-row theorem](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PlantedFamilyQueryCost.lean)
+
+At every rational confidence level $0<\delta<1$, a verified program encloses $T_\delta^*(A)$ in a rational interval of any prescribed positive rational width, given positive rational $\epsilon,\eta$ and certified rational approximations to the entries of $A$. For common learners the paper gives an exact limit formula for the optimal worst-case competitive ratio. Each level takes a supremum over finite priors of unrestricted support size. [Certified pointwise computation](proofs/matrix-games/MatrixGames/EquilibriumCertificates/ComputingPointwiseQueryCost.lean) · [Competitive limit](proofs/matrix-games/MatrixGames/EquilibriumCertificates/PhysicalCompetitivePriorLimit.lean)
+
+## Reproduce the proofs
+
+From the repository root, with Python 3 and the Elan toolchain manager installed, run
+
+~~~sh
+python verify.py --fetch
+~~~
+
+The verifier builds the pinned Lean 4.19.0 project, audits transitive axioms, replays the local declarations in a fresh kernel environment, and checks the exported propositions against the released index. The certificate development contains 397 modules and 5,406 theorem declarations, including supporting, private and generated lemmas. The 22 numbered manuscript results and formula (F1) map to 52 public Lean declarations. [Proposition index](verification/matrix-games/theorem-statements.tsv) · [Axiom audit](verification/matrix-games/axiom-audit.log) · [Kernel replay](verification/matrix-games/kernel-replay.log)

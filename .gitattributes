@@ -1,0 +1,2 @@
+# Keep the verified release bytes identical on Linux and Windows.
+* -text

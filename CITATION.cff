@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying paper and the version of the proof archive you used."
+title: "Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games"
+authors:
+  - family-names: Zhou
+    given-names: Haokun
+type: software
+repository-code: "https://github.com/Sheltercosmo/colt-2025-matrix-games-answer"
+keywords:
+  - zero-sum games
+  - instance-dependent sample complexity
+  - equilibrium certification
+  - Lean 4
