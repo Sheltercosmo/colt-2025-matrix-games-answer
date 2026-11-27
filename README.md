@@ -3,7 +3,7 @@
 **Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games**  
 Haokun Zhou
 
-[Reader’s edition (20-page PDF)](paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Technical proofs (18-page PDF)](paper/technical-proofs.pdf) · [Technical LaTeX source](paper/technical-proofs.tex) · [Proof guide](docs/equilibrium-certificates-verification.md) · [Technical theorem map](review/technical-proof-theorems.tsv)
+[Reader’s edition (11-page PDF)](paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Technical proofs (18-page PDF)](paper/technical-proofs.pdf) · [Technical LaTeX source](paper/technical-proofs.tex) · [Proof guide](docs/equilibrium-certificates-verification.md) · [Technical theorem map](review/technical-proof-theorems.tsv)
 
 How many noisy payoff observations does it take to find an approximate Nash equilibrium of a given zero-sum game? Arnab Maiti posed this question at COLT 2025. The paper answers it for the pointwise optimum and measures the additional cost of using one learner across unknown games. [Original open problem, PMLR 291](https://proceedings.mlr.press/v291/maiti25b.html)
 
