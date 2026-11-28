@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parent
@@ -193,6 +194,7 @@ def main():
         command("cache.log", "exe", "cache", "get")
     command("module-ownership.log", "env", "lean", "--run", "../../review/LakeModuleOwnership.lean")
     command("build.log", "build")
+    subprocess.run([sys.executable, str(ROOT / "review" / "algorithm_examples.py")], check=True)
     command("model-semantics.log", "env", "lean", "../../review/ModelSemantics.lean")
     command("rational-experiments.log", "env", "lean", "../../review/RationalExperimentExamples.lean")
     command("posterior-dependency.log", "env", "lean", "../../review/PosteriorProofDependencies.lean")

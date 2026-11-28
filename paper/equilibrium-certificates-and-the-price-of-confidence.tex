@@ -32,7 +32,7 @@
 
 
 \begin{abstract}
-How many noisy observations does it take to recommend an approximate equilibrium of a zero-sum game? Each recommendation has a support cost and a precision cost. Under independent sub-Gaussian observations, minimizing their weighted sum gives the optimal pointwise query count up to universal factors for error probability $\delta\le1/10$. Two equilibria on the same board can be cheapest at different confidence levels. This gives a lower envelope of lines in $\log(1/\delta)$ in place of the single line proposed in Maiti's COLT 2025 question. Finding a cheap certificate carries its own cost. On a family with a hidden row, each matrix has pointwise cost of order $n+m$, while one learner needs order $nm$ queries in the worst case. For rational input parameters we also give an algorithm that computes the pointwise cost to any prescribed accuracy at every confidence level.
+How many noisy observations does it take to recommend an approximate equilibrium of a zero-sum game? Each recommendation has a support cost and a precision cost. Under independent sub-Gaussian observations, minimizing their weighted sum gives the optimal pointwise query count up to universal factors for error probability $\delta\le1/10$. Two equilibria on the same board can be cheapest at different confidence levels. This gives a lower envelope of lines in $\log(1/\delta)$ in place of the single line proposed in Maiti's COLT 2025 question. Finding a cheap certificate carries its own cost. On a family with a hidden row, each matrix has pointwise cost of order $n+m$, while one learner needs order $nm$ queries in the worst case. On games within $\epsilon/8$ of their anchored additive approximation, one learner achieves the pointwise rate up to explicit logarithms without knowing the matrix. For a supplied matrix, a separate computability result encloses its pointwise cost to any prescribed accuracy.
 \end{abstract}
 
 \section{What must a recommendation establish?}\label{sec:intro}
@@ -89,7 +89,7 @@ What happens when the learner has several good answers? For each budget of $a$ r
 Indeed, the intercept increases with either budget, and each pair occurs at its own support sizes. Thus each budget offers one line in $L$. Maiti's COLT 2025 question proposes the form $H_1(A)L+H_2(A)$~\cite{Maiti}, following instance-dependent results for games with two columns~\cite{MJR}. The next example shows why even an approximation up to universal factors can require several lines.
 
 
-The main text proves the certificate formula, exhibits its change of slope, and separates verification from the search for a good report. Appendix~\ref{sec:random-certificates} applies the formula to random matrices. Appendix~\ref{sec:rare} treats a small required success probability, and Appendix~\ref{sec:computing} derives a certified numerical interval for a supplied matrix.
+The main text proves the certificate formula, exhibits its change of slope, and separates verification from the search for a good report. Appendix~\ref{sec:random-certificates} applies the formula to random matrices. Appendix~\ref{sec:rare} treats a small required success probability, and Appendix~\ref{sec:computing} derives a certified numerical interval for a supplied matrix. Appendix~\ref{app:anchored} gives a sampling algorithm and a criterion for simultaneous budgets.
 
 \paragraph{Relation to pure exploration.}
 In fixed-confidence best-arm identification a learner can allocate many pulls to arms whose comparison is hard to resolve. The change-of-measure inequality of Kaufmann, Cappé and Garivier~\cite{KCG} charges each arm in proportion to its expected number of pulls. For a unique best arm in a one-parameter bandit model, Garivier and Kaufmann~\cite{GK} optimize the allocation against alternative instances with a different answer. Their Track-and-Stop procedure learns the allocation and attains the characteristic time as $\delta\downarrow0$. In the Gaussian cell experiment, an alternative can invalidate one row or column inequality of a given report. This makes the corresponding information minimization a projection onto a half-space (Section~\ref{sec:proof}).
@@ -311,6 +311,19 @@ Even noiseless observations leave a search problem. Hide one mark in a uniformly
 
 A variant also hides a strategy weight in the usable row. Giving this weight enough distinguishable values limits the success probability of a lucky guess. The construction gives $R_{n,m}\ge c\min(n,m)$ at every positive success probability. In the other direction, an empirical pilot can double its budget until it resolves the deviation margins, then validate its candidate with fresh samples allocated according to those margins. At fixed dimensions and noise-to-tolerance ratio, the pilot cost is absorbed by the validation budget for sufficiently small $\delta$. This gives $R_{n,m}\le C\min(n,m)$ on all games in that regime.
 
+\paragraph{When one learner can find an economical certificate.}
+Consider the additive approximation $M_{ij}=A_{i1}+A_{1j}-A_{11}$, determined by the first row and column. Put $D=n+m$, $\omega=\max_{ij}|A_{ij}-M_{ij}|$, and $b=\eta^2/\epsilon^2$. In the first column let $d_i$ be the gap below its largest entry, attained at $i_*$. In the first row let $e_j$ be the gap above its smallest entry, attained at $j_*$. Write
+\[
+ H=\eta^2\left[\sum_{i\ne i_*}(\epsilon+d_i)^{-2}
+                  +\sum_{j\ne j_*}(\epsilon+e_j)^{-2}\right].
+\]
+The choice among tied optimizers leaves $H$ unchanged. Fix $n,m\ge2$ and $0<\delta\le1/10$. There exists one globally correct learner $\Pi$ such that every board with $\omega\le\epsilon/8$ satisfies
+\begin{equation}\label{eq:anchor-cost}
+ c(D+HL)\ \le\ T_\delta^*(A)\ \le\ T_\Pi(A)\
+ \le\ C\!\left[D+H\{L+\log D+\log(2+\log(2+b))\}\right]
+\end{equation}
+with universal constants. The learner samples the first column and first row to find promising actions, then measures every unilateral deviation from their intersection on fresh data. It uses the same rule on every board and never tests the condition on $\omega$. For $L\ge\log D+\log(2+\log(2+b))$, it is constant-competitive at \emph{each} board in this class. Even at fixed confidence the learner uses $O(D)$ queries if $H[L+\log D+\log(2+\log(2+b))]\le D$. The lower bound is already of order $D$ there. The necessity of the logarithmic overhead on the rest of the class is open. Appendix~\ref{app:anchored} gives the rule and the proof.
+
 Even with four cells a learner must discover \emph{how accurately} to measure them. Write $b=\eta^2/\epsilon^2$.
 \begin{theorem}[Adaptation to an unknown scale]\label{thm:integrated-two-by-two}
 For $\epsilon,\eta>0$ and $0<\delta\le1/10$,
@@ -421,11 +434,13 @@ For $n=m=2$ this gives order $\alpha+(\eta/\epsilon)^2\alpha^2$ as $\alpha\downa
 
 \section{Computing the cost at a specified matrix}\label{sec:computing}
 
-The support envelope estimates the pointwise cost up to constants. Suppose instead that the output must be a numerical interval, with an error chosen in advance.
+There are two computational tasks for a supplied matrix. Appendix~\ref{app:anchored} gives a linear arithmetic pass producing explicit bounds on the certificate objective $F_A(L)=\inf_x(K_x+LH_x)$, with the infimum over strict pairs. Here we ask for an interval of prescribed absolute width around the operational optimum $T_\delta^*(A)$ itself.
 
 \begin{theorem}[Certified evaluation]\label{th:finite}
 For $n,m\ge1$, rational $\epsilon,\eta,\rho>0$ and rational $0<\delta<1$, there is an algorithm returning a rational interval of width at most $\rho$ containing $T_\delta^*(A)$. It accepts either a rational matrix or a procedure returning rational matrices $A_j$ with $\|A_j-A\|_\infty\le1/(j+1)$.
 \end{theorem}
+
+This is a computability theorem for a real-valued function. Even with a finite alphabet of $J$ observations, a depth-$N$ tree has up to $\sum_{k=0}^{N}(nmJ)^k$ action--observation histories. The construction uses quantifier elimination on variables for such a tree. It gives no polynomial running-time bound in the matrix encoding or the requested precision, and an interval that contains a comparison threshold need not decide equality with that threshold. The matrix or its Cauchy name is input to the evaluator. The learner whose cost is evaluated receives only noisy observations.
 
 \begin{proof}
 Write $K=nm$ and $t=T_\delta^*(A)$. A finite tree will be allowed to \emph{defer} for a fixed charge. In the original experiment this decision runs a fresh solver. We bound the change in risk on every matrix and the change in expected cost at $A$ separately.
@@ -512,6 +527,57 @@ The absolute minimax cost asks how many queries one learner needs on its hardest
 \]
 For the upper bound at fixed $s$, small supports let the learner search the shorter simplex one coordinate at a time. A fresh-sample test validates each proposed pair. Restarting after a failed test amplifies success while paying only $(n+m)(\eta^2/\epsilon^2)L$ for the extra precision. The upper constant can depend on $s$. Determining its sharp dimension dependence at fixed confidence as both dimensions grow remains open.
 
+\section{Computing and finding a certificate near an additive game}\label{app:anchored}
+The same approximation $M$ serves two purposes. If $A$ is supplied, its residual gives a numerical check on the quality of a certificate. If $A$ is unknown, the first row and column can suggest a candidate without reading the interior. Independent validation makes that suggestion safe on arbitrary matrices.
+
+\paragraph{A computable bracket.}
+Write $G(u)=\eta^2[\sum_{i\ne i_*}(u+d_i)^{-2}+\sum_{j\ne j_*}(u+e_j)^{-2}]$ for $u>0$ and $K_0=D-1$. Let $U_x$ be $K_0+LH_x$ for $x=(e_{i_*},e_{j_*})$ evaluated on the actual board, or $+\infty$ if it is not strict. Every known board satisfies
+\[
+ K_0+\tfrac12 L G(\epsilon+2\omega)
+ \ \le\ F_A(L)\ \le\
+ \min\!\left\{U_x,\ nm+L\eta^2D/\epsilon^2\right\}.
+\]
+Indeed each expected payoff moves by at most $\omega$ between the two boards. A strict answer at $(A,\epsilon)$ therefore stays strict at $(M,\epsilon+2\omega)$ with at least as much slack and the same footprint. The additive inequality of Section~\ref{sec:structure} gives the lower bound. The two upper bounds use the proposed pair and an exact saddle, respectively. If $2\omega<\epsilon$, the candidate's nonzero slacks are at least $\epsilon-2\omega+d_i$ and $\epsilon-2\omega+e_j$. The ratio between the bracket endpoints is then at most $2[(\epsilon+2\omega)/(\epsilon-2\omega)]^2$. At $\omega\le\epsilon/8$ this also gives $F_A(L)\asymp D+LH$, proving the pointwise comparison in \eqref{eq:anchor-cost}.
+
+One pass over the matrix evaluates the bracket in $O(nm)$ arithmetic operations, including the residual check. For rational $A,\epsilon,\eta$ and a given rational price $L$, it can be evaluated in exact rational arithmetic. For example, for the rows $(0,4),(-3,9/8),(-3,1)$ at $\epsilon=\eta=1$, $L=4$, the residual is $1/8$. The proposed saddle candidate has slacks $4,4,5$. The bracket for $F_A(4)$ is $[547268/127449,233/50]$, approximately $[4.294,4.660]$. Theorem~\ref{main} relates this objective to $T_\delta^*(A)$ up to its universal constants. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/examples/certificate_bounds.py}{Exact rational implementation}.
+
+\paragraph{One learner, with no structural promise.}
+Epoch $r=0,1,\ldots$ has a budget $N_r=D2^r$ of fresh queries. Put $u_r=1+\lfloor\log_2 N_r\rfloor$ and $\lambda_r=\log(64D u_r(r+1)^2/\delta)$. The rule below may use any upper estimate of $\lambda_r$ within an absolute factor. Exhausting the budget abandons that epoch. Alternate its queries, one for one, with a globally $\delta/2$-correct uniform fallback, returning the first accepted report. The fallback takes a fixed number of observations per cell, solves the empirical game to gap $\epsilon/2$, and uses enough samples that every entry is estimated within $\epsilon/4$ with probability $1-\delta/2$. It terminates on every matrix.
+
+Within an epoch use successive elimination~\cite{Elimination} separately in the first column (maximize) and the first row (minimize). Give every surviving action $t=1,2,4,\ldots$ samples in total, with radius $h_t=\eta\sqrt{2\lambda_r/t}$. Discard actions worse than the empirical leader by more than $2h_t$. Stop a search at a singleton or return the empirical leader once $h_t\le\epsilon/16$. Form the resulting pure pair. For each of its $D-2$ nontrivial deviations, estimate its gain using independent differences of a deviation sample and a baseline sample, with the sign appropriate to that player. At dyadic counts $t$, discharge a comparison if its estimated gain plus $2\eta\sqrt{\lambda_r/t}$ is at most $\epsilon$. Return the pair when all comparisons are discharged.
+
+The paired differences have proxy $2\eta^2$. For each fixed stream and dyadic count $t$, the probability that its mean error exceeds the radius is at most $2e^{-\lambda_r}$. Apply this to all potential dyadic stages of the search streams and, conditionally on the chosen actions, to the fresh validation streams. There are at most $2Du_r$ such checks. Thus the chance of any inaccurate check in epoch $r$, conditional on reaching it, is at most $\delta/[16(r+1)^2]$. A report accepted with accurate validation is valid, even if the anchor searches selected poor actions. Summation over epochs and the fallback's error probability prove global correctness.
+
+\paragraph{Cost on a board with $\omega\le\epsilon/8$.}
+On an accurate epoch an optimal action survives each elimination, and a suboptimal action of gap $g$ is discarded as soon as $4h_t<g$. The tolerance stopping condition guarantees a returned gap at most $\epsilon/8$. Thus each competing arm costs at most $C[1+\eta^2\lambda_r/(\epsilon+g)^2]$ samples. An optimal arm can be charged to a competitor surviving to the last update, since both have received the same number of samples. This argument also covers ties. Summing gives at most $C(D+H\lambda_r)$ queries for both searches.
+
+If the chosen row has gap $\hat d\le\epsilon/8$, its true validation slack against row $i$ is at least $\epsilon+d_i-\hat d-2\omega\ge5\epsilon/8+d_i$; the same inequality holds for columns. Two radii below this slack suffice to discharge the comparison on an accurate epoch. The dyadic sample count for each comparison is therefore bounded by the same gap expression up to an absolute constant. If a selected action differs from the reference optimizer, the extra comparison against that optimizer has inverse squared scale $\epsilon^{-2}$, paid for by the omitted selected gap since $(\epsilon+\hat d)^{-2}\ge(8/9)^2\epsilon^{-2}$. The validation also costs at most $C(D+H\lambda_r)$. These bounds apply to the uncapped epoch and hence ensure completion whenever $N_r$ covers their sum.
+
+To sum restarts let $\Lambda=L+\log D+\log(2+\log(2+b))$ and choose the first $r_0$ with $N_{r_0}\ge C_0(D+H\Lambda)$, for a sufficiently large universal $C_0$. Since $H/D\le b$, we have $r_0\le1+\log_2[C_0(1+b\Lambda)]$. Hence $\log(r_0+1)$ and $\log u_{r_0}$ are $O(\Lambda+\log(2+\log C_0))$. Substitution in $\lambda_{r_0}$ shows that $C_0$ can be chosen to make this epoch affordable. Thereafter budgets double while $\lambda_{r+1}\le\lambda_r+3\log 2\le2\lambda_r$. Each further epoch fails with conditional probability at most $1/8$. The earlier budgets sum to at most $N_{r_0}$, and the subsequent expected cost is at most $N_{r_0}\sum_{j\ge0}2^j8^{-j}$. Interleaving costs at most a factor of two. This proves \eqref{eq:anchor-cost}. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/MatrixGames/EquilibriumCertificates/NearAdditiveCertificates.lean}{Lean certificate bounds} apply directly to the operational pointwise cost. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/MatrixGames/EquilibriumCertificates/AnchoredElimination.lean}{elimination lemmas} check selection, validation, transfer of the inverse-square charges and the geometric series. The stochastic analysis of the complete anchored policy is the paper proof above. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/examples/anchored_equilibrium.py}{Reference learner}.
+
+\paragraph{Which instance budgets can one policy attain?}
+There is also an exact criterion for a finite family, even when its matrices have no additive structure.
+\begin{theorem}[Simultaneous budgets on a finite family]\label{th:joint-budgets}
+Fix matrices $A_1,\ldots,A_k$, $k\ge1$, and proposed finite budgets $b_i$. Let $\mathcal P$ be the globally correct policies with $T_\Pi(A_i)<\infty$ for every $i$. We say that $b$ is attainable to arbitrary slack if for each $s>0$ there is one $\Pi\in\mathcal P$ with $T_\Pi(A_i)\le b_i+s$ for every $i$. Write $\mathcal B$ for the set of such budgets. Then
+\begin{equation}\label{eq:joint-budgets}
+ b\in\mathcal B
+ \quad\Longleftrightarrow\quad
+ \inf_{\Pi\in\mathcal P}\sum_i\lambda_i T_\Pi(A_i)
+       \ \le\ \sum_i\lambda_i b_i\quad\text{for every }\lambda\in\Delta_k .
+\end{equation}
+\end{theorem}
+Here each $T_\Pi(A_i)$ retains its own supremum over admissible cell laws. The learner can be designed for the named family, while its correctness requirement still ranges over all matrices. Testing only point masses $\lambda=e_i$ permits the learner to specialize separately to each target. Mixed priors test whether these budgets can be met together.
+
+\begin{proof}
+Let $U$ consist of the finite upper bounds on cost vectors of rules in $\mathcal P$. A uniform solver makes $U$ nonempty. Mixing two rules with a private coin preserves global correctness and gives an expected cost in each environment equal to the corresponding mixture. Taking worst laws shows $U$ is convex. Its closure $K$ is also upper, and membership in $K$ is exactly attainability to arbitrary slack. If $b\notin K$, strict separation gives $w\cdot b<\inf_{u\in K}w\cdot u$. Every $w_i$ is nonnegative since $u+te_i\in K$ for all $t\ge0$. Normalize $w$ to sum to one. Closure leaves the infimum of its continuous linear functional unchanged; upperness and nonnegative weights identify that infimum with the weighted policy cost in \eqref{eq:joint-budgets}. Conversely, any common budget to slack $s$ passes every prior test with the same slack. Let $s$ tend to zero.
+\end{proof}
+The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFamilyBudgets.lean}{formal criterion} uses the same rule, the same global correctness requirement and the same worst-law cost as Theorem~\ref{main}.
+
+Taking $b_i=rT_\delta^*(A_i)$ gives the common competitive-factor question on the named family. More general choices of $b_i$ describe which targets receive extra queries. Equation~\eqref{eq:joint-budgets} identifies a prior witnessing each infeasible budget, but evaluating the inner weighted policy problem can itself be difficult.
+
+\paragraph{The remaining question.}
+Theorem~\ref{thm:discovery} rules out a dimension-independent constant ratio on all matrices. Proposition~\ref{thm:prior-ratio-exact} characterizes the optimal \emph{worst-case} ratio for one policy, through limits of finite-prior games. The anchored rule attains the bounds in \eqref{eq:anchor-cost} without a membership oracle. For general matrices it remains open to give an efficiently computable description of the attainable profiles and construct policies realizing them. In particular, which targets can share a policy at their pointwise rates, and where must the extra queries go? A scalar worst-case ratio records the largest excess and loses its location.
+
 The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/docs/definition-audit.md}{definition audit} follows the statistical experiment from the independent cell laws through the first stopping time to the pointwise infimum. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/certificate-paper-theorems.tsv}{theorem map} gives the formal declarations for the numbered statements and formula~(F1).
 
 \begin{thebibliography}{99}
@@ -527,5 +593,6 @@ The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/mai
 \bibitem{OLO} B. O'Donoghue, T. Lattimore and I. Osband. \href{https://proceedings.mlr.press/v161/o-donoghue21a.html}{Matrix games with bandit feedback}. UAI, PMLR 161, 279--289, 2021.
 \bibitem{Mendelson} S. Mendelson. \href{https://proceedings.mlr.press/v35/mendelson14.html}{Learning without concentration}. COLT, PMLR 35, 25--39, 2014.
 \bibitem{Bartlett} P. L. Bartlett and S. Mendelson. \href{https://www.jmlr.org/papers/v3/bartlett02a.html}{Rademacher and Gaussian complexities: Risk bounds and structural results}. JMLR 3, 463--482, 2002.
+\bibitem{Elimination} E. Even-Dar, S. Mannor and Y. Mansour. \href{https://www.jmlr.org/papers/v7/evendar06a.html}{Action elimination and stopping conditions for the multi-armed bandit and reinforcement learning problems}. JMLR 7, 1079--1105, 2006.
 \end{thebibliography}
 \end{document}

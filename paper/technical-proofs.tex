@@ -537,6 +537,22 @@ Here $\Theta$ has arbitrary finite length and $\pi$ is a probability vector. To 
 \]
 Letting $\gamma\downarrow0$ proves the limit. Dividing observations by $\sqrt c$ reduces arbitrary real proxy $c>0$ and accuracy $\epsilon>0$ to unit proxy and accuracy $\epsilon/\sqrt c$. \leanref{PhysicalCompetitivePriorLimit}{Real-proxy competitive limit}.
 
+\section{Simultaneous budgets and additive approximations}
+Consider a finite nonempty family of target matrices $A_i$ in common dimensions $n,m\ge2$. Keep the full observation model and global correctness requirement. Write $T_P(A_i)$ for the worst expected count at target $i$, and $\mathcal P$ for the correct rules with finite costs on this family.
+
+\begin{theorem}[Simultaneous budgets]\label{th:joint-budgets}
+For any finite real vector $b$ the following are equivalent. For every $s>0$ there is a single $P\in\mathcal P$ with $T_P(A_i)\le b_i+s$ for every $i$. For every probability vector $w$ on the family,
+$\inf_{P\in\mathcal P}\sum_i w_iT_P(A_i)\le\sum_iw_ib_i$.
+\end{theorem}
+\begin{proof}
+Let $U$ be the set of finite componentwise upper bounds on the cost vector of a rule in $\mathcal P$. An exhaustive solver gives a point of $U$. Randomizing between globally correct policies preserves correctness. In each noise environment the cost is linear in the mixing probability, so taking the coordinatewise worst laws makes $U$ convex. Its closure is upper and consists exactly of budgets achievable to arbitrary positive slack. A point outside the closure is strictly separated from it. The separating linear functional is nonnegative on every coordinate vector by upperness. Normalize its coefficients to sum to one to obtain a prior violating the asserted inequality. Conversely each weight test is necessary by averaging a simultaneously achievable budget. \leanref{FiniteFamilyBudgets}{Criterion for the operational costs}.
+\end{proof}
+\phantomsection\label{eq:additive-transport}A simple computable benchmark applies when $\max_{ij}|A_{ij}-M_{ij}|\le r$ with $M_{ij}=u_i+v_j$. Each unilateral gain differs by at most $2r$. Thus every strict pair at $(A,\epsilon)$ stays strict at $(M,\epsilon+2r)$ with smaller or equal precision cost. If $2r<\epsilon$, the reverse comparison uses $(M,\epsilon-2r)$. Writing $F_A$ for the certificate infimum at price $L$, $G(t)$ for the pure additive saddle's precision at tolerance $t$, and $K=n+m-1$, the additive comparison yields
+\[
+ K+\tfrac12 L G(\epsilon+2r)\le F_A \le K+L G(\epsilon-2r).
+\]
+Taking $M_{ij}=A_{i1}+A_{1j}-A_{11}$ makes both bounds evaluable in $O(nm)$ arithmetic operations. \leanref{NearAdditiveCertificates}{Envelope transport and operational bounds}.
+
 \begin{thebibliography}{9}
 \bibitem{Maiti} A. Maiti. \href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem: Optimal instance-dependent sample complexity for finding Nash equilibrium in two player zero-sum matrix games}. COLT, PMLR 291, 6230--6234, 2025.
 \bibitem{ZhouCode} H. Zhou. \href{https://github.com/Sheltercosmo/minimax-universality/tree/052546ad15879da7a877fe325f36aef5f997388b}{\emph{Minimax Universality in Random Matrix Games}}. Lean~4 proof repository, revision 052546a.

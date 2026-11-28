@@ -77,3 +77,5 @@ eq:bounded-tolerance	BoundedToleranceEnergy	mix_optimum_security_energy
 eq:bounded-tolerance	BoundedToleranceEnergy	bounded_tolerance_energy
 eq:bounded-tolerance	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity
 cor:random-cost	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity
+th:joint-budgets	FiniteFamilyBudgets	joint_budget_iff_prior
+eq:additive-transport	NearAdditiveCertificates	additive_fit_pointwise_bounds
