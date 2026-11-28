@@ -4,7 +4,7 @@
 \usepackage{xcolor}
 \definecolor{proofblue}{RGB}{32,74,121}
 \usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
-\hypersetup{colorlinks=true,linkcolor=proofblue,urlcolor=proofblue,citecolor=proofblue,pdftitle={Equilibrium Certificates in Noisy Matrix Games: Technical Proofs},pdfauthor={Haokun Zhou}}
+\hypersetup{colorlinks=true,linkcolor=proofblue,urlcolor=proofblue,citecolor=proofblue,pdftitle={Equilibrium Certificates in Noisy Matrix Games: Technical Proofs and a Guide to the Lean Formalization},pdfauthor={Haokun Zhou}}
 \DeclareFontShape{OMX}{cmex}{m}{n}{<->cmex10}{}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -16,223 +16,382 @@
 \newcommand{\eps}{\epsilon}
 \newcommand{\KL}{\mathrm{KL}}
 \newcommand{\gap}{\operatorname{gap}}
+\newcommand{\declref}[4]{\href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/b78201c7c2492f8132b33028308b014ff4bce6c7/proofs/matrix-games/MatrixGames/EquilibriumCertificates/#1.lean\#L#3}{#4}}
 \newcommand{\leanref}[2]{\href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/MatrixGames/EquilibriumCertificates/#1.lean}{#2}}
 \setlength{\emergencystretch}{1em}
 \raggedbottom
-\title{Equilibrium Certificates in Noisy Matrix Games\\[4pt]\large Technical Proofs}
+\title{Equilibrium Certificates in Noisy Matrix Games\\[4pt]\large Technical Proofs and a Guide to the Lean Formalization}
 \author{Haokun Zhou}
 \date{}
 \begin{document}
 \maketitle
 \begin{abstract}
-We derive the instance-dependent cost of recommending an approximate equilibrium from independent noisy payoff observations. The finite-confidence lower bound charges all potentially profitable deviations to a single output of the learner. An inverse-square weighting of their posterior probabilities treats every active comparison in one step. The same certificate gives a sharp factor-two estimate on additive games and a dimension-exact extremal information rate by regularizing the payoff. We then derive the cost of discovering a recommendation, its behavior on random games, and its finite-prior representations. The proofs specify when constants depend on dimension and distinguish the two stopping conventions used in the finite computations.
+An equilibrium recommendation in a noisy matrix game carries two sampling costs. Its support determines which cells must be reached, and its deviation margins determine how accurately they must be measured. We prove that the best sum of these costs characterizes the pointwise expected stopping time at finite confidence. The lower bound applies even when a learner chooses its answer from a continuum after seeing the observations. We follow that proof from a stopped record to a single strict certificate, then ask what changes when one rule must discover an answer across many boards. A planted family and a Gaussian board give two different discovery costs. Finite experiments supply a complementary description through priors and certified intervals. At each of these steps, links identify the formal definitions and the Lean declarations that carry the argument.
 \end{abstract}
 
-\section{The quantity to be proved}\label{sec:setup}
-A learner queries entries of $A\in\R^{n\times m}$ one at a time. Each cell returns independent draws from a fixed law with its entry as mean and known sub-Gaussian variance proxy $\eta^2>0$. The means are unrestricted. The row player maximizes, the column player minimizes. For $x=(p,q)\in\Delta_n\times\Delta_m$ write $u=p^\top Aq$. The two largest possible gains from deviation are $\max_i(Aq)_i-u$ and $u-\min_j(p^\top A)_j$. Write $G(A)$ for the pairs at which both are at most $\epsilon>0$.
+\section{One recommendation and two sampling costs}\label{sec:setup}
+Suppose a learner proposes a mixed pair after sampling a few entries of an unknown payoff matrix. There are two ways a challenger can overturn the proposal. An entry the learner has never visited may have an arbitrarily large mean. Even after every relevant entry has been visited, a small change spread across several noisy entries may make a deviation profitable. The distinction matters because a different recommendation changes both costs.
 
-A globally $\delta$-correct learner stops almost surely and returns an element of $G(B)$ with probability at least $1-\delta$ at every matrix $B$, for every admissible choice of cell laws. For such a learner $\Pi$ let $T_\Pi(A)$ be the supremum of its expected query count over laws at $A$. Set $T_\delta^*(A)=\inf_\Pi T_\Pi(A)$, $L=\log(1/\delta)$, $P=\operatorname{supp}p$ and $Q=\operatorname{supp}q$. We assume $n,m\ge2$ except when explicitly stated. All comparison constants are universal unless a subscript or the hypotheses indicate otherwise.
-
-The row and column slacks are $s_i=\epsilon+u-(Aq)_i$ and $t_j=\epsilon-u+(p^\top A)_j$. Call $x$ strict if $s_i>0$ whenever $p_i<1$ and $t_j>0$ whenever $q_j<1$. Exact equilibria are strict. Define
+The payoff matrix is $A\in\R^{n\times m}$. The row player maximizes and the column player minimizes. A query to cell $a$ gives a fresh observation with mean $A_a$ and sub-Gaussian variance proxy $\eta^2>0$. Each cell has its own stationary law and the means are unrestricted. For $x=(p,q)\in\Delta_n\times\Delta_m$ let $u=p^\top A q$. The set $G(A)$ of valid recommendations consists of the pairs satisfying
 \[
- K_x=n|Q|+m|P|-|P||Q|,\quad
+  (Aq)_i-u\le\epsilon\quad\text{for every }i,\qquad
+  u-(p^\top A)_j\le\epsilon\quad\text{for every }j.
+\]
+These separate inequalities fix the convention for $\epsilon>0$ throughout. A learner is globally $\delta$-correct if it stops almost surely and returns a valid pair with probability at least $1-\delta$ at every board and under every admissible choice of cell laws. Write $T_\Pi(A)$ for its worst expected query count over the laws at $A$ and $T_\delta^*(A)=\inf_\Pi T_\Pi(A)$ over globally correct rules. The dimensions satisfy $n,m\ge2$ unless otherwise stated. Unsubscripted comparison constants are universal unless specified.
+
+Write $P=\operatorname{supp}p$, $Q=\operatorname{supp}q$ and let $s_i=\epsilon+u-(Aq)_i$, $t_j=\epsilon-u+(p^\top A)_j$ be the slacks. A certificate is a pair with positive slack for each nonzero deviation. This is precisely $s_i>0$ when $p_i<1$ and $t_j>0$ when $q_j<1$. An exact saddle provides such a pair. For a strict pair put
+\[
+ K_x=n|Q|+m|P|-|P||Q|,\qquad
  H_x=\eta^2\!\left(\sum_{p_i<1}\frac{(1-p_i)^2}{s_i^2}
                     +\sum_{q_j<1}\frac{(1-q_j)^2}{t_j^2}\right).
 \]
 \begin{theorem}[Pointwise certificate]\label{main}
-For $0<\delta\le1/10$, $T_\delta^*(A)\asymp\inf_{x\ {\rm strict}}(K_x+LH_x)$.
+For $0<\delta\le1/10$ and $L=\log(1/\delta)$,
+\[
+      T_\delta^*(A)\asymp\inf_{x\ {\rm strict}}\{K_x+L H_x\}.
+\]
 \end{theorem}
-In particular the right side is the minimum of $ma+nb-ab+Lh_{a,b}$ over $1\le a\le n$, $1\le b\le m$, where $h_{a,b}$ is the infimum of $H_x$ over strict pairs with at most those support sizes. This follows by monotonicity of the cell count and by taking the actual support as the budget. The converse must charge both terms to the \emph{same} report. Every learner uses only its private seed and the sampled payoffs. The infimum in $T_\delta^*(A)$ is taken separately at each target $A$. A common learner uses one rule across the entire family.
+The cells counted by $K_x$ occupy the union of the rows in $P$ and the columns in $Q$. The sum $H_x$ prices the precision of the unilateral comparisons. On a constant two-by-two board, a pure saddle exposes three cells and has $H_x=2\eta^2/\epsilon^2$. Mixing uniformly on both sides exposes all four cells and gives $H_x=\eta^2/\epsilon^2$, since the four numerators are now $1/4$. Both recommendations are exact. Section~\ref{sec:prices} turns this tradeoff into a family for which the change in the optimal cost is unbounded in dimension.
+
+The optimization over sampling proportions belongs to the same information-theoretic tradition as fixed-confidence best-arm identification~\cite{GK}. With several acceptable outputs, the choice of which answer to certify is itself part of the problem~\cite{DK}. Here the acceptable answers form a subset of a product of simplices. Its support faces can have different dimensions, so the number of cells a rule must reach enters the finite-confidence comparison alongside the information rate.
+
+\paragraph{Reading the formal statement.}
+Lean writes $c=\eta^2$ and uses extended nonnegative reals for costs, so that a rule with infinite mean duration belongs to the same experiment. Its
+\declref{AdaptiveExperiment}{pointwise}{143}{definition of the pointwise cost} reads, in mathematical notation,
+\[
+     \inf_{\Pi:\ {\rm globallyCorrect}(\Pi,c,\epsilon,\delta)}
+            \ \sup_{E:\ {\rm CellLaws}(A,c)}\E_E\tau_\Pi .
+\]
+The admissible class of rules is the same at every $A$. Taking its infimum separately at each board allows a rule with a particular candidate built into it, provided its validation and fallback make it correct on every board. Requiring one rule to perform well at every $A$ changes the order of optimization. The
+\declref{PointwiseCertificateTheorem}{pointwise_certificate_bounds}{49}{formal certificate bound} use the same envelope on both sides and give the explicit upper factor $27648$.
+
+The \declref{AdaptiveObservationLaw}{selected_observation_probability}{110}{fresh-observation identity} explains why that formulation permits adaptive sampling. Let $H$ depend measurably on the transcript before time $t$, let $a_t$ be the next selected cell, and write $\nu_a$ for its law. Then
+\[
+   \Prob(H,a_t=a,Y_t\in U)=\Prob(H,a_t=a)\,\nu_a(U)
+\]
+for each Borel set $U$. Indeed, selection uses the history and private seed, while the observation at $(t,a)$ is an independent coordinate on the product tape. The formal rule has an ambient real-vector report. Replacing a report outside the two simplices by a fixed pure pair is measurable, preserves the stopping time, and can only improve success. This identifies the two report conventions at the infimum.
+
+A useful way to inspect the envelope is to fix support budgets $a,b$ and let $h_{a,b}$ be the infimum of $H_x$ over strict pairs with $|P|\le a$, $|Q|\le b$, with empty infimum $+\infty$. The footprint increases with either budget. Thus every candidate in a budget fits there at a footprint at most $ma+nb-ab$, and choosing its own support sizes gives equality in that term. Taking both infima yields the finite minimum of $ma+nb-ab+Lh_{a,b}$ over $1\le a\le n$, $1\le b\le m$. This is the \declref{SupportEnvelope}{support_envelope}{104}{support-budget identity}.
+
+\paragraph{Where to enter the proof.}
+Section~\ref{sec:proof} proves Theorem~\ref{main}. The delicate step is to charge the footprint and the precision to a single stopped report. Section~\ref{sec:prices} uses the resulting formula to identify the high-confidence slope and its worst board. Readers interested in a common policy can start at Section~\ref{app:discovery-refined} for the search obstruction or at Section~\ref{sec:random} for its typical Gaussian counterpart. Section~\ref{app:finite} follows a finite approximation all the way to its price certificate, and Theorem~\ref{th:joint-budgets} explains how priors test a whole vector of budgets. The links on particular proof steps open the declaration at its line in the archived Lean source. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/technical-proof-theorems.tsv}{theorem concordance} gives the formal names and modules by manuscript label.
 
 \section{Proving the certificate formula}\label{sec:proof}
 
-For a strict recommendation $x=(p,q)$, let $D_i=(e_i-p)q^\top$ and
-$D'_j=p(q-e_j)^\top$ be its unilateral deviations. For each nonzero
-contrast $D$, its slack is $s_D=\epsilon-\langle D,A\rangle>0$.
-In a Gaussian experiment with design $w$, weighted Cauchy--Schwarz gives
+Fix a board $A$. If the learner is told which report to try, a single
+deviation describes a half-space of boards on which that report fails.
+This observation gives both the geometry of the precision term and an
+upper bound on query cost. The converse to Theorem~\ref{main} starts
+with a different object, the random report of an arbitrary learner.
+We must find one realized report for which both the footprint and the
+precision are affordable. A likelihood argument at the learner's stopping
+time will let us charge all the deviations of that report together.
+
+\subsection{A half-space and a test for a prescribed report}
+
+For a strict $x=(p,q)$ the row and column contrasts are
+$D_i=(e_i-p)q^\top$ and $D'_j=p(q-e_j)^\top$. Omit zero contrasts
+and write $s_D=\epsilon-\langle D,A\rangle$. For a sampling design
+$w$ with positive mass at every cell, set $U_D=\sum_cD_c^2/w_c$.
+Crossing the boundary requires a displacement $\Delta=B-A$ with
+$\langle D,\Delta\rangle>s_D$. Weighted Cauchy--Schwarz gives
+$\langle D,\Delta\rangle^2\le U_D\sum_cw_c\Delta_c^2$.
+Conversely, $\Delta_c=(1+t)s_D D_c/(w_cU_D)$ gives gain
+$(1+t)s_D$ for any $t>0$. Letting $t$ decrease to zero proves
 \begin{equation}\label{eq:projection}
  \inf_{\langle D,B\rangle>\epsilon}
  \sum_c\frac{w_c(B_c-A_c)^2}{2\eta^2}
    =\frac{s_D^2}{2\eta^2\sum_c D_c^2/w_c}.
 \end{equation}
-Indeed the displacement to the boundary is proportional to $D_c/w_c$,
-and increasing it by any positive fraction makes the inequality strict.
-A nonzero coefficient at an unsampled cell makes the infimum zero.
-Let $\Gamma_x$ be the supremum over $w$ of the minimum information
-in \eqref{eq:projection} over the deviations. On row $i$, the absolute
-coefficients of $D_i$ sum to $1-p_i$. Thus the largest normalized
-variance $R=\max_D\sum_c D_c^2/(w_c s_D^2)$ satisfies
-$w_{i+}R\ge(1-p_i)^2/s_i^2$ for every nonzero row deviation, whenever
-$R<\infty$. Sum over rows and then repeat for columns to get
-$2\eta^2R\ge H_x$. Conversely, mix designs proportional to $|D_c|$,
-using mixing weights proportional to $\|D\|_1^2/s_D^2$. This gives
-$R\le\sum_D\|D\|_1^2/s_D^2=4H_x/\eta^2$, hence
-$H_x\le\Gamma_x^{-1}\le8H_x$.
+The distinction between a boundary point and a strict failure enters
+precisely in this last limit.
+\declref{GaussianProjection}{strictFailureCosts_sInf}{149}{The Gaussian projection theorem}
+uses a positive design. For a design with zeros, a nonzero coefficient
+at an unsampled cell gives a zero-cost failure by changing that cell
+alone. Otherwise the calculation restricts to the sampled cells.
 
-\paragraph{A test that uses the support efficiently.}
-Fix $A$ and $x$ in advance. A two-sided test of
-$|\langle a,B-A\rangle|<d$ at an unknown $B$ takes fresh blocks of
-$\lceil b|a_c|/\|a\|_1\rceil$ observations at each $a_c\ne0$, where
-$b=\max\{1,\lceil C\eta^2\|a\|_1^2 L/d^2\rceil\}$. Each centered
-block contrast $Y$ has mean $\langle a,B-A\rangle$ and proxy
-$v=\eta^2\|a\|_1^2/b$. Under the upper null $\E Y\ge d$, the process
-$\exp\{\sum_{\ell\le k}(d^2/2-dY_\ell)/v\}$ is a nonnegative
-supermartingale. Its probability of crossing $2/\delta$ is at most
-$\delta/2$. Reverse signs to test the lower null. At $B=A$ each log
-process has drift $d^2/(2v)\ge CL/2$. Summing the one-time sub-Gaussian
-tails beyond $k d^2/(4v)\ge\log(2/\delta)$ bounds the expected time
-for both crossings by a constant number of blocks.
+Let $\Gamma_x$ be the supremum over designs of the least information
+in \eqref{eq:projection}, and let $R(w)=\max_D U_D/s_D^2$. On row
+$i$, the absolute coefficients of $D_i$ sum to $1-p_i$, so
+$w_{i+}R(w)\ge(1-p_i)^2/s_i^2$ whenever $p_i<1$. Summing this
+inequality first for rows and then its counterpart for columns yields
+$2\eta^2 R(w)\ge H_x$. For the converse design set
+$a_D=\|D\|_1^2/s_D^2$ and mix $w^D_c=|D_c|/\|D\|_1$ with weights
+$a_D/\sum_E a_E$. On the support of each $D$ the mixture dominates
+that particular component with its mixing weight. Consequently
+$U_D/s_D^2\le\sum_Ea_E$. Since $\|D_i\|_1=2(1-p_i)$ and
+$\|D'_j\|_1=2(1-q_j)$, we obtain
+\[
+ H_x\ \le\ \Gamma_x^{-1}=2\eta^2\inf_wR(w)\ \le\ 8H_x .
+\]
 
-For $p_i\le1/2$ test $(Bq)_i$ to tolerance $s_i/4$ and test the common
-baseline $p^\top Bq$ once to one quarter of the least such slack. The
-row with least slack pays for the baseline, since $1-p_i\ge1/2$. The
-possible row with $1/2<p_i<1$ uses the contrast $D_i/(1-p_i)$ of
-$\ell_1$ norm two and tolerance $s_i/[2(1-p_i)]$. Do the same for
-columns. Precision costs sum to $O(LH_x)$ and rounding costs sum to
-$O(n|Q|+m|P|+|P||Q|)=O(K_x)$. If $x$ is invalid at $B$, at least one
-fixed one-sided null is true, and accepting $x$ requires its rejection.
-Alternate the test with an independent error-$\delta/2$ solver which
-estimates every mean to within $\epsilon/2$ and returns an empirical
-saddle. Returning the first answer ensures global error at most $\delta$
-and gives the asserted upper bound at $A$.
+\paragraph{Paying for a shared baseline.}
+We now turn the geometry into a globally correct learner. Hardwire
+$A$ and $x$ into its tests and denote the actual unknown board by
+$B$. For a linear contrast $a$ and tolerance $d>0$, each fresh
+block takes $\lceil b|a_c|/\|a\|_1\rceil$ observations at every
+$a_c\ne0$, where $b=\max\{1,\lceil C\eta^2\|a\|_1^2L/d^2\rceil\}$.
+After subtracting the reference means, the contrast of the cell
+averages has mean $\mu=\langle a,B-A\rangle$ and variance proxy at
+most $v=\eta^2\|a\|_1^2/b$. If $\mu\ge d$, the sub-Gaussian bound
+gives $\E\exp[(d^2/2-dY)/v]\le1$ for each block contrast $Y$.
+The product of these factors crosses $2/\delta$ with probability at
+most $\delta/2$. Reversing the sign of $Y$ gives the corresponding
+test of $\mu\le-d$. Accept this contrast once both crossings have
+occurred. At $B=A$ each log product has mean $kd^2/(2v)$ after $k$
+blocks. Once $kd^2/(4v)\ge\log(2/\delta)$ the probability that either
+crossing is still outstanding is at most $2e^{-kd^2/(32v)}$.
+Since $d^2/v\ge CL$, the tail sum bounds the mean block count by
+an absolute constant.
 
-\paragraph{A set of strict reports.}
-Rescale to $\eta=1$. Consider the Gaussian run of any globally correct
-learner at $A$, write $T=\E_A\tau<\infty$, and let $x$ be its output.
-A sufficiently large upward shift of row $i$ forces $p_i>3/4$ in every
-valid report. Until the learner visits that row its observations can be
-coupled identically. Summing the visit-or-report probabilities gives
-$T\ge(1-\delta)n-1$, and lowering columns gives $T\ge c(n+m)$.
-For a nonzero deviation put $d_i=s_i/(1-p_i)$ or $d'_j=t_j/(1-q_j)$.
-Use infinite normalized slack for identically zero deviations. For an
-absolute $c_1>0$ set $r=c_1\sqrt{L/T}$. With reference probability
-greater than $.47$, the learner returns a valid report satisfying
+For every $p_i\le1/2$ test the change in $(Bq)_i$ to tolerance
+$s_i/4$. Test the baseline $p^\top Bq$ once for these rows, to one
+quarter of their least slack. The row setting that tolerance pays
+for the baseline because $1-p_i\ge1/2$. The possible row with
+$1/2<p_i<1$ uses $D_i$ directly at tolerance $s_i/2$. Apply the
+same construction to columns. All precision charges sum to $O(LH_x)$.
+A light row uses $|Q|$ cells and a light column $|P|$. The baselines
+and the two possible heavy contrasts each use at most $|P||Q|$ cells,
+so rounding costs $O(n|Q|+m|P|+|P||Q|)=O(K_x)$.
+
+If $x$ is invalid at some fixed $B$, at least one specified one-sided
+null is true, since changes below all the tolerances move each gain by
+at most half its slack. Accepting $x$ requires crossing the boundary
+for that particular null. This is why the confidence budget survives
+testing an entire list of deviations. Alternate individual queries
+with an independent solver that estimates every entry within
+$\epsilon/2$ simultaneously with probability $1-\delta/2$ and
+returns an empirical saddle. On this estimation event every true
+deviation gains at most $\epsilon$. The first completed procedure
+therefore returns an answer with total error at most $\delta$ at
+every $B$, at most doubling the expected tester cost at $A$.
+The formal
+\declref{NamedCertificateBudget}{pointwise_named_upper}{148}{bound for a prescribed report}
+makes the constants explicit as $24K_x+9216\log(16/\delta)H_x$.
+
+\subsection{Extracting a report at a bounded horizon}
+
+Use payoff units in which $\eta=1$ and run any globally correct learner
+on Gaussian observations at $A$. Write $T=\E_A\tau$ and assume
+$T<\infty$. Raising every entry of row $i$ by a sufficiently large
+constant forces $p_i>3/4$ in every valid report. Couple the original
+and shifted runs up to their first visit to $i$. At $A$, the probability
+of visiting $i$ or reporting $p_i>3/4$ is at least $1-\delta$.
+Summing gives $T+1\ge(1-\delta)n$ because a report can assign mass
+above $3/4$ to at most one row. Lowering columns gives the same bound
+with $m$ in place of $n$. Thus $n+m=O(T)$ for $n,m\ge2$.
+
+For $p_i<1$ write $d_i=s_i/(1-p_i)$ and for $q_j<1$ write
+$d'_j=t_j/(1-q_j)$. Assign infinite normalized slack to zero contrasts.
+Put $t_0=\lceil200T\rceil$, $k_0=\lceil10000T\rceil$ and
+$r=10^{-6}\sqrt{L/T}$. We claim that with probability greater
+than $.47$ the record belongs to the following event:
 \begin{equation}\label{eq:robust-record}
-   \tau\le\lceil200T\rceil,\qquad K_x\le10000T,\qquad
-                 \min_{i,j}\{d_i,d'_j\}\ge r .
+ G=\{x\in G(A),\ \tau\le t_0,\ K_x< k_0,\
+                        \min_{i,j}(d_i,d'_j)\ge r\}.
 \end{equation}
+The \declref{GaussianExtractionEvent}{explicit_robust_report}{236}{extraction theorem} uses these ceilings. Its margin floor is $(L/T)^{1/2}/\sqrt{20\,100\,000}$, which exceeds $r$.
 
-Here are the two perturbations proving this claim. With $k=10000T$,
-mark each cell independently with probability $5/k$. Shift its mean,
-if marked, by an independent random sign times $b^\ell$, where $\ell=1,\ldots,nm$
-indexes the cell. A reference record visits a mark with probability at
-most $5T/k$. If its output exposes at least $k$ cells, some exposed
-cell is marked with probability at least $1-e^{-5}$. As $b\to\infty$
-the highest indexed one dominates a deviation with nonzero coefficient
-there. One of its signs makes that deviation profitable beyond
-$\epsilon$. The runs agree until the first marked query, whence
-$\Prob_A(K_x\ge k)\le2(\delta+5T/k)/(1-e^{-5})<.204$.
-Next draw independent $N(0,(100r)^2)$ shifts on all rows and columns.
-For any fixed valid report with a normalized slack at most $r$, the
-corresponding normalized deviation acquires a Gaussian shift of standard
-deviation at least $100r$, so fails with probability greater than $.495$.
-Compare the joint law of independent shifts and reference data to the
-joint law using those shifts for the observed means. Their relative
-entropy is $(100r)^2T$ by the Gaussian chain rule. The latter experiment
-errs with probability at most $\delta$. Binary data processing bounds
-the former error by $.104$ if $c_1$ is small, because
-$\inf_{0<\delta\le.1}\mathrm{kl}(.104,\delta)/L>0$. Valid reports with
-a small slack thus cost less than $.211$ in probability. Invalidity
-and timeout cost at most $.1$ and $.005$, proving \eqref{eq:robust-record}.
+Two perturbations impose the two geometric conditions on $G$.
+First, mark each cell independently with probability $5/k_0$ and
+add an independent sign times $b^\ell$ to each marked entry, using
+distinct indices $\ell=1,\ldots,nm$. The reference path encounters
+a mark with probability at most $5T/k_0$. Its report exposes
+$K_x$ cells, the union of all row and column contrast supports. If
+$K_x\ge k_0$, conditional on that report some exposed cell is marked
+with probability at least $1-e^{-5}$. In a contrast using the highest
+indexed exposed mark, its signed contribution dominates the other
+marked entries as $b\to\infty$. One sign then forces failure. Coupling
+until the first marked query, and taking the limit in the resulting
+error bound, gives
+\[
+ \tfrac12(1-e^{-5})\Prob_A(K_x\ge k_0)
+       \le \delta+5T/k_0,\qquad \Prob_A(K_x\ge k_0)<.204 .
+\]
+Second, draw independent $N(0,(100r)^2)$ shifts for every row and
+column. Compare the joint laws of these shifts and the record through
+$\tau\wedge t_0$. In the reference law the shifts are independent
+of the observations. In the alternative law they enter the means.
+The Gaussian chain rule bounds relative entropy in this direction by
+$(100r)^2T=10^{-8}L$, since each queried mean acquires the sum of two
+independent shifts under reference averaging. For an early valid
+report with a normalized slack at most $r$, select one such deviation.
+Opposite-side shifts cancel and its own shift has normalized
+coefficient of absolute value one. Its conditional probability of
+failure is at least $\Phi(-.01)>.495$, where $\Phi$ is the standard
+normal distribution function. Under the alternative the probability
+of returning an invalid report by $t_0$ is at most $\delta$. Hence
+binary data processing bounds the reference probability of the same
+joint event by $.104$. Indeed $\mathrm{kl}(.104,\delta)>10^{-6}L$:
+for $L\le20$ use $2(.104-.1)^2>20\cdot10^{-6}$, and for $L>20$
+use $.104L-\log2$. Small margins on early valid reports thus cost
+less than $.104/.495<.211$ in probability. Invalidity costs at most
+$.1$ and timeout at most $.005$, proving \eqref{eq:robust-record}.
 
-\paragraph{The likelihood at an adaptive stop.}
-Suppose that every report in \eqref{eq:robust-record} has
-$H_x>C_*T/L$. One fixed side must contribute more than $C_*T/(2L)$
-on records of probability greater than $.235$. Take it to be rows,
-using $-A^\top$ otherwise. Save the original report at the indicated
-time cap, with arbitrary provisional weights on timeout. Then query
-column one $\lceil BTp_i\rceil$ times in each row with $p_i>0$.
-The $p$-weighted mean $Y$ of these fresh row averages after subtracting
-reference offsets has conditional mean $p\cdot\theta$ under fixed row
-shifts $\theta$ and variance at most $1/(BT)$. Choose $B$ large enough
-that $\Prob_\theta(|Y-p\cdot\theta|>r/4)\le10^{-3}\delta^3$. The
-augmented record uses at most $C_BT$ queries.
+\paragraph{Measuring the common shift.}
+Suppose for contradiction that every record in $G$ has $H_x>C_*T/L$.
+One fixed side must contribute more than $C_*T/(2L)$ on records
+of probability greater than $.235$. Transpose and negate if needed
+to take this side to be rows, and call the resulting event $G_{\rm row}$.
+Independent shifts $\theta_i$ change the $i$th row gain by
+$\theta_i-p\cdot\theta$. The second term is common to all rows, but
+its weights depend on the observations. Save the report at the cap
+(use arbitrary provisional weights on timeout), then query column one
+$n_i=\lceil BTp_i\rceil$ fresh times in each row with $p_i>0$.
+The weighted mean $Y$ of the resulting row averages, centered at the
+reference entries, has conditional mean $p\cdot\theta$ under fixed
+shifts and conditional variance $\sum_{p_i>0}p_i^2/n_i\le1/(BT)$.
+Thus $B$ can be fixed so that
+\[
+ \Prob_\theta(|Y-p\cdot\theta|>r/4)
+       \le2e^{-BTr^2/32}\le10^{-3}\delta^3 .
+\]
+The augmented record uses at most $t_0+BT+n\le C_BT$ queries. Both
+$B$ and $C_B$ are now fixed. We next choose the scale of the prior
+using this deterministic horizon, reserving $C_*$ for the last step.
 
-\phantomsection\label{mix}Independently in each row draw $\theta$ from a prior $\pi_h$ with an
-atom of mass $1/2$ at zero. For its remaining half draw $v$ with density
-$1/(hv^2)$ on $[1/h,\infty)$, then $\theta\sim N(0,v)$. If $N_i,S_i$
-are the count and centered sum in row $i$, the mixture likelihood of
-the entire record relative to its reference law is $M=\prod_i M_i$,
-where $M_i=\int e^{\theta S_i-N_i\theta^2/2}\,d\pi_h$. The decision
-kernels cancel, so the row posteriors are independent given the record.
-For $\phi(z)=z-1-\log z$ we claim
+\subsection{The likelihood at a data-dependent report}
+
+\phantomsection\label{mix}Independently for each row draw $\theta_i$
+from a prior $\pi_h$ with mass $1/2$ at zero. For the other half draw
+$v$ with density $1/(hv^2)$ on $[1/h,\infty)$ and then draw
+$\theta_i\sim N(0,v)$. Denote the count and centered sum for row $i$
+by $N_i,S_i$. Conditional on a fixed vector of shifts, the learner's
+action and stopping decisions have the same kernels at each given
+history. Its likelihood ratio is therefore the product of the
+observation likelihoods along the realized record. Integrating the
+row factors against the product prior gives
+\[
+ M=\prod_i M_i,\qquad
+ M_i=\int \exp(\theta S_i-N_i\theta^2/2)\,d\pi_h(\theta).
+\]
+In particular the conditional row posteriors factor even though
+the counts depend on all the observations. The joint density $M$
+will transfer a record probability to the mixture law. A row density
+$M_i$ will normalize a posterior hit probability. We control both
+by the same convex function $\phi(z)=z-1-\log z$:
 \begin{equation}\label{eq:stopped-charge}
  \E_A\phi(M)=\sum_i\E_A\phi(M_i)\le\frac{7}{2h}\E_A\sum_iN_i .
 \end{equation}
 
-Each bounded stopped likelihood has expectation one, including the
-product. For one channel write $f_k=\log(1+h/k)$. Gaussian integration
-at count $k>0$ gives $(1+kv)^{-1/2}\exp\{vz^2/[2(1+kv)]\}$. Jensen's
-inequality for the prior mixture consequently gives
-$4h\log M_i(k,z)\ge(z^2-k)f_k-h\log(1+k/h)$.
-Indeed the mixing law has $\E[v/(1+kv)]=f_k/h$ and
-$\E\log(1+kv)=\log(1+k/h)+(k/h)f_k$.
-
-The adaptive correction comes from a single submartingale. For Gaussian
-partial sums $Z_k$, set $F_0=0$ and
+\paragraph{The compensation for stopping.}
+At a fixed count $k>0$ and centered sum $z$, integration over the
+normal shift at variance $v$ gives
+$(1+kv)^{-1/2}\exp[vz^2/(2(1+kv))]$. Write $f_k=\log(1+h/k)$.
+Integration against the variance density gives
+$\E_v[v/(1+kv)]=f_k/h$ and, by parts,
+$\E_v\log(1+kv)=\log(1+k/h)+(k/h)f_k$. Jensen's inequality for the
+mixture, including its atom, now reads
 \[
- F_k=(Z_k^2-k)f_k-\frac{Z_k^4}{3k}+13k \qquad(k\ge1).
+ 4h\log M_i(k,z)\ \ge\ (z^2-k)f_k-h\log(1+k/h).
 \]
-For $k\ge2$ let $V=Z_{k-1}^2/k$. The first term has conditional
-drift at least $-2V$, since $0\le f_{k-1}-f_k\le2/k$. The drift of
-$Z_k^4/k$ is at most $-V^2+6V+3$ by the Gaussian fourth moment.
-Thus the drift of $F_k$ is at least $(V-6)^2/3$. Also $\E F_1=12$.
-Fix the other channel tapes and the private random seed. The local count
-$N_i$ is now a bounded stopping time on its own tape, so $\E F_{N_i}\ge0$.
-The nonnegative fourth-order term and $h\log(1+N_i/h)\le N_i$ give
-$4h\,\E\log M_i\ge-14\,\E N_i$, with $M_i(0,0)=1$.
-Summing proves \eqref{eq:stopped-charge}.
+Although $Z_k^2-k$ is centered at deterministic times for a standard
+Gaussian walk $Z$, multiplication by the decreasing $f_k$ can produce
+a negative drift at precisely the counts selected by the learner.
+Set $F_0=0$ and $F_k=(Z_k^2-k)f_k-Z_k^4/(3k)+13k$. Given
+$Z_{k-1}=z$ for $k\ge2$, write $V=z^2/k$. The drift of the first
+term is $(z^2-k+1)(f_k-f_{k-1})\ge-2V$, since
+$0\le f_{k-1}-f_k\le\log(k/(k-1))\le2/k$. The fourth moment gives
+\[
+ \E[Z_k^4/k\mid z]-z^4/(k-1)
+     =-\frac{z^4}{k(k-1)}+\frac{6z^2+3}{k}\le-V^2+6V+3 .
+\]
+Consequently the drift of $F$ is at least
+$-2V+(V^2-6V-3)/3+13=(V-6)^2/3$, and $\E F_1=12$.
+Conditional on the private seed and all other row tapes, the decision
+to request a $(k+1)$st sample from row $i$ can be made from its first
+$k$ samples. Its bounded local count $N_i$ is thus a stopping time.
+Optional sampling gives $\E_A F_{N_i}\ge0$. Drop the resulting
+nonnegative fourth-moment contribution and use $h\log(1+k/h)\le k$
+to obtain $4h\,\E_A\log M_i\ge-14\,\E_A N_i$, also valid at zero
+visits where $M_i=1$. Each $M_i$ is the likelihood for shifting one
+row alone, while $M$ shifts them jointly. All have expectation one
+on the bounded record, which proves \eqref{eq:stopped-charge} by
+adding log factors.
+\declref{InterleavedGaussianEvidence}{interleaved_spikeSlab_logEvidence}{111}{The interleaved evidence bound}
+accumulates the compensation by induction over the remaining global
+horizon, adding the increment for the row actually chosen.
 
-\paragraph{Adding the risks of all rows.}
-Let $h=C_4T/L$, choosing $C_4$ after $B$ so that $hr^2\ge1$. Since
-$\phi(e^{\pm.02L})/L$ is bounded away from zero on $L\ge\log10$,
-\eqref{eq:stopped-charge} and Markov's inequality give simultaneously
-$M\ge e^{-.02L}$ and $M_i\le e^{.02L}$ for every $i$, except on
-reference probability $.01$. Also $\E_A\sum_iS_i^2=\E_A\sum_iN_i\le
-C_BT$. The expensive-row records above, restricted to runs returning by the cap and to these likelihood
-bounds, $|Y|\le r/4$ and $\sum_iS_i^2\le1000C_BT$, still form a set
-$E$ of reference probability greater than $.22$.
+\paragraph{Summing the posterior risks.}
+Take $h=C_4T/L$, choosing $C_4$ so large that $hr^2\ge1$. For both
+signs, $\phi(e^{\pm.02L})/L$ has a positive infimum on $L\ge\log10$.
+Equation~\eqref{eq:stopped-charge} bounds both $\E_A\phi(M)$ and
+$\sum_i\E_A\phi(M_i)$ by $7C_BL/(2C_4)$. Markov's inequality,
+increasing $C_4$ if needed, gives $M\ge e^{-.02L}$ and
+$M_i\le e^{.02L}$ for all $i$, except on probability $.01$.
+Bounded stopping of $Z_k^2-k$ also gives
+$\sum_i\E_A S_i^2=\sum_i\E_A N_i\le C_BT$. Retain the records in
+$G_{\rm row}$ satisfying these likelihood bounds,
+$\sum_i S_i^2\le1000C_BT$ and $|Y|\le r/4$, and call the result
+$E$. Its reference probability exceeds $.235-.01-.001-.001>.22$.
 
-Work on one record in $E$. Sum over its nonzero row deviations and put
-$W=\sum_i d_i^{-2}>C_*T/(2L)$. On $[3d_i,4d_i]$ the prior has mass
-at least $c/(h d_i^2)$, by integrating $v$ over $[9d_i^2,16d_i^2]$.
-The interval's posterior probability $\rho_i$ therefore satisfies
-$\rho_i\ge c\,e^{-.02L}e^{-4d_i|S_i|-8d_i^2N_i}/(h d_i^2)$.
-Average these likelihood penalties with weights $d_i^{-2}/W$.
-Convexity of the exponential and Cauchy--Schwarz give
+On a fixed record in $E$, sum over $I=\{i:p_i<1\}$ and put
+$W=\sum_{i\in I}d_i^{-2}>C_*T/(2L)$. A hit is a shift in
+$[3d_i,4d_i]$. Since $hd_i^2\ge1$, the variance band
+$[9d_i^2,16d_i^2]$ lies in the support of the prior. Its mass,
+including the slab weight, is $(1/9-1/16)/(2hd_i^2)$. Throughout
+the band a centered normal puts at least a universal positive
+probability on the hit interval, by scaling through $d_i$.
+On the hit interval the likelihood is bounded below by
+$e^{-4d_i|S_i|-8d_i^2N_i}$. Dividing by $M_i$ shows that the
+posterior hit probability satisfies
+$\rho_i\ge c\,e^{-.02L-4d_i|S_i|-8d_i^2N_i}/(hd_i^2)$.
+
+The prefactor is proportional to the contribution of this row to
+$W$. Use the weights $\alpha_i=d_i^{-2}/W$ in Jensen's inequality,
+then use $\sum_{i\in I}|S_i|/d_i\le\sqrt{W\sum_iS_i^2}$ to obtain
 \begin{equation}\label{eq:hit-aggregation}
- \sum_i\rho_i\ \ge\ \frac{cW}{h}
- \exp\left\{- .02L-4\sqrt{\frac{\sum_i S_i^2}{W}}
-                    -8\frac{\sum_i N_i}{W}\right\}.
+\begin{aligned}
+ \sum_{i\in I}\rho_i
+ &\ge\frac{cW}{h}
+ \exp\!\left[-.02L-4\sum_{i\in I}\alpha_i d_i|S_i|
+                   -8\sum_{i\in I}\alpha_i d_i^2N_i\right]\\
+ &\ge\frac{cW}{h}\exp\!\left[-.02L-4\sqrt{\frac{\sum_i S_i^2}{W}}
+                         -8\frac{\sum_i N_i}{W}\right].
+\end{aligned}
 \end{equation}
-This estimate includes even a row on which the learner concentrated
-most of its observations. Its influence enters through the total count
-and the total squared score. Choose $C_*$ last. As $L\ge\log10$,
-the last two penalties sum to at most $.03L$, and $cW/h$ can exceed
-any fixed constant $J$. \leanref{PosteriorHitAggregation}{Formal posterior summation}. Independence of the posterior shifts then gives
-a hit in at least one interval with probability at least
-$1-\exp\{-J e^{-.05L}\}\ge.99 e^{-.05L}$, by concavity and $1-e^{-J}\ge.99$.
+The \declref{PosteriorHitAggregation}{interval_posterior_aggregation}{86}{posterior summation inequality}
+in the \leanref{PosteriorHitAggregation}{aggregation module} is
+deterministic once the record is given. The last two penalties sum
+to at most $4\sqrt{2000C_BL/C_*}+16C_BL/C_*$. Choose $C_*$ last,
+so this is at most $.03L$ for $L\ge\log10$ and
+$cW/h\ge cC_*/(2C_4)\ge\log100$. Conditional independence then gives
+\[
+ 1-\prod_{i\in I}(1-\rho_i)\ge1-\exp[-(\log100)e^{-.05L}]
+                         \ge .99e^{-.05L},
+\]
+by concavity of $y\mapsto1-e^{-(\log100)y}$ on $[0,1]$.
 
-Integrate over $E$ using the likelihood lower bound. The mixture
+Finally integrate over $E$, where $M\ge e^{-.02L}$. The mixture
 probability of $E$ and a hit exceeds $.22\cdot.99\,\delta^{.07}$.
-Except on mixture probability $10^{-3}\delta^3$, the baseline check
-on $E$ implies $p\cdot\theta\le r$. A hit raises its row gain by at
-least $3d_i-r\ge2d_i>s_i$, since $s_i=(1-p_i)d_i$. The original
-learner returned by the cap on $E$, so its error, averaged over fixed
-shifted matrices, exceeds $.22\cdot.99\,\delta^{.07}-10^{-3}\delta^3
->\delta$. This contradicts global correctness. Thus a single strict
-report pays $K_x+L H_x=O(T)$, as required.
+Apart from mixture probability $10^{-3}\delta^3$, the baseline
+measurement on $E$ implies $p\cdot\theta\le r/2$. On a hit,
+$\theta_i-p\cdot\theta\ge3d_i-r/2>s_i$, so the report already
+returned by the original learner is invalid. The
+\declref{AugmentedRowRisk}{augmented_row_risk}{35}{risk transfer for the saved report}
+retains the baseline exception when passing from the augmented record
+to the original rule. The resulting average error exceeds
+$.22\cdot.99\,\delta^{.07}-.001\delta^3>\delta$ for
+$0<\delta\le.1$, contradicting correctness at every fixed shifted
+board. Some record in $G$ therefore has $H_x\le C_*T/L$. It is
+strict and has $K_x<k_0$, so that very report pays $K_x+LH_x=O(T)$.
+Rescaling the payoffs restores $\eta$, and taking the infimum over
+learners proves the converse.
 
 \section{Consequences of the certificate formula}\label{sec:prices}
 
-\paragraph{Two confidence regimes on one board.}
-Let $k\ge8$ and $\epsilon=\eta=1$. Row zero pays $1$ in all $k$ columns. For each column there are $k$ other rows paying $-k^2$ in that column and zero elsewhere. Every $(e_0,q)$ is a saddle. A pure $q$ gives $K_x,H_x=O(k^2)$. Uniform $q$ gives $K_x=O(k^3)$, while the $k^2$ ordinary rows have slack $k+2$ and the columns contribute $O(k)$ to precision. Conversely, strictness gives $0<u\le1$, so all column slacks are at most two. At most one column has weight above $1/2$, hence $H_x\gtrsim k$. If $q$ uses at least $k/2$ columns, $K_x\gtrsim k^3$. Otherwise half the ordinary rows pay zero against $q$ and have slack at most two, giving $H_x\gtrsim k^2$. Consequently
+\subsection{A board on which confidence changes the best certificate}
+The infimum in Theorem~\ref{main} is a lower envelope of affine functions of $L$. To see why a single affine function can lose a large factor, consider a board where spreading the column strategy protects an entire group of rows at once.
+Let $k\ge8$ and $\epsilon=\eta=1$. Row zero pays $1$ in each of $k$ columns. For each column $j$ there are $k$ ordinary rows that pay $-k^2$ there and zero elsewhere. Every pair $(e_0,q)$ is a saddle. An ordinary row in group $j$ has slack $2+k^2q_j$. For pure $q$ the footprint and precision are each $O(k^2)$. For uniform $q$ all $k^2$ ordinary rows have slack $2+k$, so their total precision is at most one. The columns contribute $O(k)$ and the footprint is $(k^2+1)k$.
+
+Now consider an arbitrary strict pair. Its baseline satisfies $0<u\le1$ by the constraint for row zero (with $u=1$ if $p_0=1$). Each column slack is at most two. At least $k-1$ columns have $q_j\le1/2$, hence $H_x\gtrsim k$. If $q$ uses at least half the columns, their union already costs $K_x\gtrsim k^3$. Otherwise at least $k^2/2$ ordinary rows pay zero against $q$, so their slacks are at most two. All but at most one have $p_i\le1/2$, giving $H_x\gtrsim k^2$ on this branch. This \declref{ConfidenceSwitch}{footprint_or_row_cost}{237}{dichotomy for arbitrary strict reports}, together with the two witnesses, gives
 \begin{equation}\label{thm:confidence-switch}
        T_\delta^*(A_k)\asymp\min\{k^2L,\ k^3+kL\},\qquad L\ge4 .
 \end{equation}
 A nonnegative affine comparison $a_k+b_kL$ would have $a_k=O(k^2)$ at $L=4$ and $b_k=O(k)$ as $L\to\infty$. At $L=k$ it misses a factor of order $k$. This excludes the single affine instance formula proposed in the COLT 2025 question for the pointwise benchmark~\cite{Maiti}.
 
-\paragraph{An additive board.}
+\subsection{When one saddle suffices}
+Additivity removes the coupling between a player's payoff gaps and the opponent's mix. The only possible gain from mixing then comes from the factors $1-p_i$ and $1-q_j$. The next inequality measures exactly how much those factors can save.
 Write $A_{ij}=\alpha_i+\beta_j$ and choose $i_*$ maximizing $\alpha_i$ and $j_*$ minimizing $\beta_j$. The pure saddle exposes $K_*=n+m-1$ cells and has precision cost
 \[
  H_*=\eta^2\left(\sum_{i\ne i_*}(\epsilon+\alpha_{i_*}-\alpha_i)^{-2}
@@ -256,12 +415,13 @@ Multiply $1\le2[(1-p_i)^2+p_i^2]$ by $w_i$ and sum over $i\ne k$. The preceding 
 \begin{equation}\label{eq:weighted-squares}
          \tfrac12\sum_{i\ne k}w_i \le \sum_iw_i(1-p_i)^2 .
 \end{equation}
-On the additive board $s_i=\epsilon+p^\top\alpha-\alpha_i\le\epsilon+\alpha_{i_*}-\alpha_i$. Apply \eqref{eq:weighted-squares} with $w_i=(\epsilon+\alpha_{i_*}-\alpha_i)^{-2}$. The omitted pure-action deviation contributes zero. Applying the same argument to the columns gives $H_x\ge H_*/2$, and every pair has $K_x\ge K_*$. The pure saddle gives the upper bound. On a constant two-by-two board the uniform pair has $H_x=H_*/2$ and $K_x=4$ while $K_*=3$. Hence any greater coefficient fails as $L\to\infty$. \leanref{AdditivePayoffCertificate}{Formal additive comparison}.
+On the additive board $s_i=\epsilon+p^\top\alpha-\alpha_i\le\epsilon+\alpha_{i_*}-\alpha_i$. Apply \eqref{eq:weighted-squares} with $w_i=(\epsilon+\alpha_{i_*}-\alpha_i)^{-2}$. The omitted pure-action deviation contributes zero. Applying the same argument to the columns gives $H_x\ge H_*/2$, and every pair has $K_x\ge K_*$. The pure saddle gives the upper bound. On a constant two-by-two board the uniform pair has $H_x=H_*/2$ and $K_x=4$ while $K_*=3$. Hence any greater coefficient fails as $L\to\infty$. The \declref{AdditivePayoffCertificate}{weighted_deviation_squares}{43}{weighted-squares inequality} is the step that survives ties. The \leanref{AdditivePayoffCertificate}{additive certificate theorem} applies it on both sides.
 \end{proof}
 
 A similar deterministic reduction covers low rank. For $r=\operatorname{rank}(A)$, compress $p$ by Carath\'eodory's theorem preserving $A^\top p$ and the mass of its one coordinate above $1/2$, if present. Do the same for $q$ preserving $Aq$. The new supports have size at most $r+2$, and the baseline and all slacks agree with their old values. Each unprotected squared numerator increases by at most a factor four. Thus for $H_{\min}=\inf_x H_x$ over strict $x$, the certificate cost is between constant multiples of $n+m+LH_{\min}$ and $\min(nm,(r+2)(n+m))+LH_{\min}$. A dimension-independent bound on rank makes these two expressions comparable.
 
-\paragraph{The exact asymptotic slope.}
+\subsection{The exact slope at high confidence}
+At fixed dimensions, the cost of reaching finitely many cells disappears after division by $L$. A sharp coefficient nevertheless requires more than the two comparison constants in Theorem~\ref{main}.
 With $\Gamma_x$ as in Section~\ref{sec:proof}, fix the dimensions, $A$, $\epsilon$ and $\eta$. Then
 \begin{equation}\label{th:sharp}
        \lim_{\delta\downarrow0}T_\delta^*(A)/L
@@ -269,45 +429,59 @@ With $\Gamma_x$ as in Section~\ref{sec:proof}, fix the dimensions, $A$, $\epsilo
 \end{equation}
 For the upper bound, take $(1+\kappa)\Gamma_{x,w}^{-1}L$ observations in the proportions of a fixed design, rounding up each positive allocation. Here $\Gamma_{x,w}$ is its worst deviation information. Accept when each empirical gain is below its threshold by its one-sided error radius at level $\delta/2$. An invalid answer must pass a specific false test. At $A$, strictness and the factor $1+\kappa$ make rejection probability $o(1)$ uniformly over admissible noise. Rejection invokes a fresh level-$\delta/2$ solver of cost $O_A(L)$. Optimize and let $\kappa\downarrow0$.
 
-For the converse, every valid pair and design admit a strictly invalidating Gaussian alternative of information below $(1+\kappa)/\mathcal H(A)$ by the halfspace formula. Zero slack or an unobserved nonzero coefficient gives infimal cost zero. The inequalities persist on a neighborhood, so compactness of $G(A)$ times the design simplex gives a \emph{finite} list of alternatives. For each, the log likelihood ratio up to $t=(1-3\kappa)\mathcal H(A)L$ differs from its predictable drift by at most $\kappa L$ with probability $1-o(1)$, by the maximal inequality for a martingale of variance $O_A(t)$. At a valid early stop, choose the alternative covering the output and empirical design. Its log likelihood ratio is then at most $(1-\kappa)L$, for small $\kappa>0$. The output is wrong there, of probability at most $\delta$. Change measure and sum over the fixed list to bound valid early stopping at $A$ by $o(1)$, uniformly over learners. The slope is finite by choosing an exact saddle and positive design. It is positive since some $p_i\le1/2$, and all slacks at a fixed board are bounded. This supplies the denominators used in the argument. \leanref{SharpPointwiseLimit}{Exact coefficient}.
+For the converse, every valid pair and design admit a strictly invalidating Gaussian alternative of information below $(1+\kappa)/\mathcal H(A)$ by the halfspace formula. Zero slack or an unobserved nonzero coefficient gives infimal cost zero. The inequalities persist on a neighborhood, so compactness of $G(A)$ times the design simplex gives a \emph{finite} list of alternatives. For each, the log likelihood ratio up to $t=(1-3\kappa)\mathcal H(A)L$ differs from its predictable drift by at most $\kappa L$ with probability $1-o(1)$, by the maximal inequality for a martingale of variance $O_A(t)$. At a valid early stop, choose the alternative covering the output and empirical design. Its log likelihood ratio is then at most $(1-\kappa)L$, for small $\kappa>0$. The output is wrong there, of probability at most $\delta$. Change measure and sum over the fixed list to bound valid early stopping at $A$ by $o(1)$, uniformly over learners. The slope is finite by choosing an exact saddle and positive design. It is positive since some $p_i\le1/2$, and all slacks at a fixed board are bounded. This supplies the denominators used in the argument. In \leanref{SharpPointwiseLimit}{the limit module}, the \declref{SharpPointwiseLimit}{sharp_pointwise_limit}{47}{pointwise limit theorem} takes a right-hand limit at zero with this board fixed.
 
-\paragraph{A regularizer for the worst coefficient.}
+\subsection{Why the worst board has a closed-form slope}
+For the product design $w_{ij}=p_iq_j$ with positive coordinates, the variance factor of a row deviation is
+\[
+ \sum_{a,b}\frac{(\mathbf1_{a=i}-p_a)^2q_b^2}{p_aq_b}
+   =\frac{(1-p_i)^2}{p_i}+\sum_{a\ne i}p_a=\frac{1-p_i}{p_i}.
+\]
+The same identity holds for columns. We therefore seek strategies whose slacks dominate the square roots of these factors.
 Put $k=\max(n-1,m-1)$, $c=\epsilon/\sqrt{k}$, and let
 \[
  f(t)=\sqrt{(1-t)/t},\qquad F(t)=\int_0^t f(s)\,ds,\qquad
  \Psi(p)=\sum_i F(p_i).
 \]
-The concave function $F$ is continuous at zero. Take a saddle of the continuous concave-convex payoff $p^\top Aq+c\Psi(p)-c\Psi(q)$ on the two simplices, which exists by the minimax theorem. Its coordinates are positive: moving mass $h$ to an unused action gains $2c\sqrt h+o(\sqrt h)$ in that player's own objective, and the change at the donor coordinate and in the linear payoff is $O(h)$. Stationarity on the row simplex now gives $(Aq)_i+c f(p_i)=\lambda$ for every $i$. Subtract the $p$-average and use $\sum_i p_i f(p_i)=\sum_i\sqrt{p_i(1-p_i)}\le\sqrt{n-1}$. We obtain
+The concave function $F$ is continuous at zero. Take a saddle of the continuous concave-convex payoff $p^\top Aq+c\Psi(p)-c\Psi(q)$ on the two simplices, which exists by the minimax theorem. Its coordinates are positive because moving mass $h$ to an unused action gains $2c\sqrt h+o(\sqrt h)$ in that player's own objective, and the change at the donor coordinate and in the linear payoff is $O(h)$. Stationarity on the row simplex now gives $(Aq)_i+c f(p_i)=\lambda$ for every $i$. Subtract the $p$-average and use $\sum_i p_i f(p_i)=\sum_i\sqrt{p_i(1-p_i)}\le\sqrt{n-1}$. We obtain
 \[
  s_i=\epsilon+c\Big(f(p_i)-\sum_\ell p_\ell f(p_\ell)\Big)
             \ge c f(p_i),\qquad t_j\ge c f(q_j).
 \]
 The corresponding variance factors for design $w_{ij}=p_iq_j$ are exactly $f(p_i)^2$ and $f(q_j)^2$. Thus $\mathcal H(A)\le2\eta^2 k/\epsilon^2$ for every board. The regularizer was chosen so that its derivative equals the standard deviation of a deviation under the product design.
 
-On a constant matrix all slacks equal $\epsilon$. For a design with positive row marginals $v_b$, Cauchy--Schwarz in each row bounds the variance for deviation $i$ below by $\sum_b(\mathbf1_{b=i}-p_b)^2/v_b$. Its uniform average over $i$ is at least $(1-1/n)\sum_b1/v_b\,/n\ge n-1$. A missing row gives infinite worst-row cost. The column argument gives $m-1$, proving equality in the upper bound. \leanref{UniversalDesignCharacteristic}{Formal extremal product design}.
+On a constant matrix all slacks equal $\epsilon$. For a design with positive row marginals $v_b$, Cauchy--Schwarz in each row bounds the variance for deviation $i$ below by $\sum_b(\mathbf1_{b=i}-p_b)^2/v_b$. Its uniform average over $i$ is at least $(1-1/n)\sum_b1/v_b\,/n\ge n-1$. A missing row gives infinite worst-row cost. The column argument gives $m-1$, proving equality in the upper bound. The constant board attains the worst slope $2\eta^2 k/\epsilon^2$.
+
+The \leanref{UniversalDesignCharacteristic}{formal product-design argument} also explains how to handle the singularity of $f$ at zero. Let $D=\epsilon+2\sum_{ij}|A_{ij}|$, an upper bound on every slack, and choose $b>0$ so small that $cf(b)>D$. On the simplex, replace $cf(t)$ by $g(t)=cf(\max(b,t))$. The \declref{UniversalDesignCharacteristic}{monotone_bonus_strategy}{53}{regularized best-response inequalities} give $g(p_i)\le s_i$ and $g(q_j)\le t_j$ after subtracting the average bonus, which is at most $\epsilon$. A coordinate at or below $b$ would give $g>D$. Thus the clipping is inactive at every chosen coordinate, and the \declref{UniversalDesignCharacteristic}{universal_product_design}{187}{strict product-design witness} satisfies the required bounds.
 
 \section{Discovery, adaptation, and rare success}
 \label{app:discovery-refined}
 
 Write $K=nm$, $D=n+m$, $s=\min(n,m)\ge2$, $b=\eta^2/\epsilon^2$, $\alpha=1-\delta$ and $L=\log(1/\delta)$. Let $T^*_\delta(A)$ be the pointwise optimum, $R=\inf_\Pi\sup_A T_\Pi(A)/T^*_\delta(A)$ and $M=\inf_\Pi\sup_A T_\Pi(A)$. Every rule in these infima must be correct on the entire model.
 
+A certificate can be cheap to test once its row is named. The first construction hides that row. The next construction leaves only two actions and hides the scale at which a learner can safely stop. These give separate reasons for a common rule to cost more than the pointwise infimum.
+
 \subsection{Finding the right row or the right scale}
 
 \paragraph{One search bound for all success probabilities.}
 In $r$ rows place independent uniform marks at one of $k$ locations per row. A planted board can differ from this reference only at the mark of a uniform secret row. If the reference search, run to termination, discovers $N$ marks, then the planted search queries the secret location with probability $\mathbb EN/r$. This identity holds with adaptive stopping by coupling the two runs up to their first differing location. Even an observationally invisible mark can be counted in this argument.
 
-Stop the reference run at termination or its $\lceil r/2\rceil$-th discovery. Write $S$ for this duration. Fix all other marks and the private seed. If the no-hit path in one row probes $d$ distinct locations, the hit probability is $d/k$ and the expected number probed up to that hit or the end of the path is at least $\sum_{j<d}(1-j/k)\ge d(k+1)/(2k)$. Summation over the rows gives $\mathbb E\min(N,\lceil r/2\rceil)\le 2\mathbb ES/(k+1)$. Before each query counted by $S$ at least half the secret rows are still possible without divergence. Thus $\mathbb E_{\rm plant}\tau\ge\mathbb ES/2$ and
+Stop the reference run at termination or its $\lceil r/2\rceil$-th discovery. Write $S$ for this duration. Fix the other marks, the private seed and the reference noise tapes. If the no-hit path in one row probes $d$ distinct locations, the hit probability is $d/k$ and the expected number probed up to that hit or the end of the path is at least $\sum_{j<d}(1-j/k)\ge d(k+1)/(2k)$. Summation over the rows gives $\mathbb E\min(N,\lceil r/2\rceil)\le 2\mathbb ES/(k+1)$. Before each query counted by $S$ at least half the secret rows are still possible without divergence. Indeed, conditional on the reference run, a uniformly chosen secret row has not been hit before the $\ell$-th query of this truncated path with probability at least $1/2$. On that event the coupled planted run makes the same query. Summing over $\ell$ gives $\mathbb E_{\rm plant}\tau\ge\mathbb ES/2$. Since $N\le 2\min(N,\lceil r/2\rceil)$, we obtain
 \[
        \Pr_{\rm plant}(\text{query secret location})
                   \le \frac{8\mathbb E_{\rm plant}\tau}{r(k+1)}.
 \]
 This direct bound preserves small success probabilities when the budget is random.
 
-Here is a concrete planted matrix for the fixed-confidence claim. Reserve row and column zero. Set $r=n-1$, $k=m-1$, $g\ge8\epsilon$, $g^2\ge\eta^2\max\{L,\log(2K)\}$, $t=\epsilon/(4g)$, $B=2g/t$, and $H=4k(B+g)$. The corner is zero, and the rest of row and column zero pays $-g$. The interior pays $B$ except for one mark of value $-H$ in each ordinary row other than the secret row $u$. With $p=(1-t)e_0+te_u$, $q=e_0$, column zero pays $-\epsilon/4$ and all other columns pay $g+tg$. The largest row gain is $tg$. This recommendation exposes $n+2(m-1)$ cells; its row-zero precision ratio is $t/(\epsilon-tg)=1/(3g)$ and all other nonzero deviations have slack at least $g$.
+Here is a concrete planted matrix for the fixed-confidence claim. Reserve row and column zero. Set $r=n-1$, $k=m-1$, $g\ge8\epsilon$, $g^2\ge\eta^2\max\{L,\log(2K)\}$, $t=\epsilon/(4g)$, $B=2g/t$, and $H=4k(B+g)$. The corner is zero, and the rest of row and column zero pays $-g$. The interior pays $B$ except for one mark of value $-H$ in each ordinary row other than the secret row $u$. With $p=(1-t)e_0+te_u$, $q=e_0$, column zero pays $-\epsilon/4$ and all other columns pay $g+tg$. The largest row gain is $tg$. This recommendation exposes $n+2(m-1)$ cells. Its row-zero precision ratio is $t/(\epsilon-tg)=1/(3g)$ and all other nonzero deviations have slack at least $g$.
 
-Any valid row strategy puts total mass $x>0$ on the ordinary rows. Indeed, if $S_j$ is the mass of rows marked in column $j$, security gives $-g+(B+g)x-(H+B)S_j\ge-9\epsilon/4$ since the game value is at least $-\epsilon/4$. Summing $(H+B)S_j\le(B+g)x$ over columns puts at most $x/4$ on all the marked rows combined. The secret row is the unique heaviest ordinary row.
+Why must \emph{every} valid report reveal the secret? Write $x$ for its total mass on ordinary rows and $S_j$ for the mass on rows marked in column $j$. The named mixture guarantees $-\epsilon/4$. A valid row strategy is $2\epsilon$-secure, so each ordinary column gives
+\[
+     -g+(B+g)x-(H+B)S_j\ \ge\ -9\epsilon/4 .
+\]
+Since $g>9\epsilon/4$, we have $x>0$ and $(H+B)S_j\le(B+g)x$. Each nonsecret row has exactly one mark, whence $\sum_j S_j\le k(B+g)x/(H+B)\le x/4$. The secret row carries at least $3x/4$. Selecting the heaviest ordinary row decodes it from the recommendation alone.
 
-\phantomsection\label{thm:discovery}For the ordinary hidden-row family, every valid answer identifies the secret row, so the probability of a correct guess on the unchanged reference record is at most $1/r$. For $\delta\le1/10$ this gives a common cost $\Omega(K)$, while the named footprint and precision cost only $O(D)$. A matching common learner estimates all cells in batches and accepts the named pair of any row whose prescribed cells pass the test. With tolerance $g/32$ and stage error $\delta/[2j(j+1)]$, the per-cell cost is $O(1+\log j)$ since the planted gap satisfies $g^2\gtrsim\eta^2\max(L,\log K)$. Every accurate stage accepts on a planted board. An interleaved error-$\delta/2$ fallback gives termination elsewhere. The expected cost on the same family is $O(K)$. \leanref{PlantedFamilyQueryCost}{The explicit gap, named certificate, and common area bound on the same family.}
+\phantomsection\label{thm:discovery}For the ordinary hidden-row family, every valid answer identifies the secret row, so the probability of a correct guess on the unchanged reference record is at most $1/r$. For $r\ge2$ and $\delta\le1/10$, a successful guess therefore forces a secret query with probability at least $1-\delta-1/r$. The search inequality gives a common cost $\Omega(K)$, while the named footprint and precision cost only $O(D)$. A matching common learner estimates all cells in batches and accepts the named pair of any row whose prescribed cells pass the test. With tolerance $g/32$ and stage error $\delta/[2j(j+1)]$, the per-cell cost is $O(1+\log j)$ since the planted gap satisfies $g^2\gtrsim\eta^2\max(L,\log K)$. Every accurate stage accepts on a planted board. An interleaved error-$\delta/2$ fallback gives termination elsewhere. The expected cost on the same family is $O(K)$. The \declref{PlantedFamilyQueryCost}{planted_family_query_cost}{48}{planted-family cost theorem} compares the two costs on the same family. The \leanref{PlantedFamilyQueryCost}{module} also gives the gap calibration.
 
 \phantomsection\label{thm:weak-search}For small $\alpha$ use $k=\lfloor(m-1)/2\rfloor$ column pairs. The marked pair in the secret row encodes one of $J=\lceil4/\alpha\rceil$ possible equilibrium weights. To see the separation explicitly, set $\delta_0=\min(\delta,1/4)$, $w=32\max(\epsilon,\eta\sqrt{\log(2/\delta_0)})$, $t_0=\epsilon/(100w)$, $g=100Jw$, $B=100g/t_0$, $H=2k(B+g)^2/w$. The baseline column is zero at row zero and $-w$ elsewhere. Row zero pays $-g,g$ on each pair. Ordinary entries are $B$, except the marked plus entry of each nonsecret row, which pays $-H$. An unpaired ordinary column has row-zero payoff $g$. For label $t=t_0(1+\ell/J)$, $0\le\ell<J$, the secret pair pays $(g+w)/t-g$ and $(w-g)/t+g$. The mixture with mass $t$ on the secret row and the rest on row zero guarantees at least $-tw$ and makes the two designated columns pay $w$.
 
@@ -326,7 +500,7 @@ The pilot score $\gamma$ is 1-Lipschitz in the entrywise norm. Each normalized s
 \]
 \phantomsection\label{thm:high}Before the resolving stage the pilot gate limits validation cost. After that stage fresh attempts fail with probability at most $1/8$, so their doubling budgets are summable. If $L\gtrsim\max\{\max(n,m)d_0,\log(2+\log(2+bDd_0))\}$, then $Kd_0\lesssim sL$ and $K\le sD$. Division proves $R\asymp s$. \leanref{RectangularCompetitiveUpper}{The dyadic cutoff, stage errors, and summed query budget of a common learner.}
 
-\phantomsection\label{lem:integrated-radius}For two actions on each side let $\rho=\sup_x\min_G z_G$, the largest cube about $A$ admitting one answer everywhere. In any dimensions, $H_x\ge\eta^2/(4\rho^2)$, since the smallest normalized slack of any valid pair is at most $\rho$ when $\rho$ is defined by the same cube formula. Thus $T_\delta^*(A)\gtrsim1+\eta^2L/\rho^2$ for $\delta\le1/10$. In two-by-two games there are at most four contrasts, so the certificate theorem gives $T_\delta^*(A)\asymp1+\eta^2L/\rho^2$ directly. An exact saddle ensures $\rho\ge\epsilon/2$. \phantomsection\label{thm:integrated-two-by-two}Doubling all four counts until the confidence cube admits a common answer, with error split over $O(\log[(2+b)(2+L)])$ stages, costs $O(1+\eta^2[L+\log(2+\log(2+b))]/\rho^2)$. For the converse, take additive boards with a column premium $\eta$ and a row premium $\pm\theta$, $4\epsilon\le\theta\le\eta$. Write $u=\eta^2/\theta^2$. Gaussian comparison between opposite signs prevents reliable stopping before $cu$; Markov's inequality forces stopping by $CRLu$ with high probability at the positive sign. Each such success window has probability at least $\exp(-C'RL)$ under the zero-premium reference. Windows at scales separated by $2CRL/c$ are disjoint. Summation gives $\log(2+\log(2+b))\lesssim RL$, hence the upper ratio is sharp. \leanref{ScaleWindowPacking}{Packing the stopping windows under one reference law.} \leanref{DyadicCubeSearch}{The confidence sequence and deterministic terminal stage.}
+\phantomsection\label{lem:integrated-radius}For two actions on each side let $\rho=\sup_x\min_G z_G$, the largest cube about $A$ admitting one answer everywhere. In any dimensions, $H_x\ge\eta^2/(4\rho^2)$, since the smallest normalized slack of any valid pair is at most $\rho$ when $\rho$ is defined by the same cube formula. Thus $T_\delta^*(A)\gtrsim1+\eta^2L/\rho^2$ for $\delta\le1/10$. In two-by-two games there are at most four contrasts, so the certificate theorem gives $T_\delta^*(A)\asymp1+\eta^2L/\rho^2$ directly. An exact saddle ensures $\rho\ge\epsilon/2$. \phantomsection\label{thm:integrated-two-by-two}Doubling all four counts until the confidence cube admits a common answer, with error split over $O(\log[(2+b)(2+L)])$ stages, costs $O(1+\eta^2[L+\log(2+\log(2+b))]/\rho^2)$. For the converse, take additive boards with a column premium $\eta$ and a row premium $\pm\theta$, $4\epsilon\le\theta\le\eta$. Write $u=\eta^2/\theta^2$. Gaussian comparison between opposite signs prevents reliable stopping before $cu$, while Markov's inequality forces stopping by $CRLu$ with high probability at the positive sign. Each such success window has probability at least $\exp(-C'RL)$ under the zero-premium reference. Windows at scales separated by $2CRL/c$ are disjoint. Summation gives $\log(2+\log(2+b))\lesssim RL$, hence the upper ratio is sharp. \leanref{ScaleWindowPacking}{Packing the stopping windows under one reference law.} \leanref{DyadicCubeSearch}{The confidence sequence and deterministic terminal stage.}
 
 \subsection{Confidence amplification and the shorter side}
 
@@ -416,9 +590,9 @@ Also $1=(\sum_{i\in P}p_i)^2\le |P|E(p)$. Since the footprint includes every col
                  K_x E(p)\ge m,\qquad
                  \epsilon^2 H_x E(p)\ge\eta^2(1-a)^2.
 \]
-These two inequalities hold for the same strict answer on every rectangular board. \leanref{MixedStrategyPrecision}{Row energy and both certificate costs}.
+Both inequalities apply to every strict answer. This quantifier is what allows an energy bound to survive the infimum in Theorem~\ref{main}. A bound on a single exact saddle would give information about that saddle alone. \leanref{MixedStrategyPrecision}{Row energy and both certificate costs}.
 
-Suppose the entries are i.i.d.\ from a fixed law symmetric about $\mu$, with $0<\sigma^2<\infty$, and $0<\epsilon_n=o(\sigma/\sqrt n)$. Subtract $\mu$ from all entries, which preserves all security losses. Write $v$ for the centered value. We use the feasible-direction theorem from the random-game analysis of Faris and Maier’s fluctuation problem~\cite{ZhouCode}. For each fixed $\tau>0$ it supplies $b,c,C>0$ for all large $n$. Except on an event of probability at most $Ce^{-cn}$, every nonnegative unit vector $u$ with $\max_i(Au)_i\le b$ has the following property: the law of $\sqrt n\,u_I$, for $I$ uniform on the coordinates, admits a coupling to $\sqrt2\max(Z,0)$ with mean absolute error at most $\tau$, where $Z$ is standard normal. The estimate first excludes directions at fixed distance from this law on bounded approximations. Truncation and variance normalization preserve a positive exclusion margin on passage to the given finite-variance law. Applying the estimate also to $-A^\top$ covers the other player. \href{https://github.com/Sheltercosmo/minimax-universality/blob/052546ad15879da7a877fe325f36aef5f997388b/proofs/matrix-games/MatrixGames/FiniteVarianceDirectionExclusion.lean}{Finite-variance direction estimate}.
+Suppose the entries are i.i.d.\ from a fixed law symmetric about $\mu$, with $0<\sigma^2<\infty$, and $0<\epsilon_n=o(\sigma/\sqrt n)$. Subtract $\mu$ from all entries, which preserves all security losses. Write $v$ for the centered value. We use the feasible-direction theorem from the random-game analysis of Faris and Maier’s fluctuation problem~\cite{ZhouCode}. For each fixed $\tau>0$ it supplies $b,c,C>0$ for all large $n$. Except on an event of probability at most $Ce^{-cn}$, every nonnegative unit vector $u$ with $\max_i(Au)_i\le b$ admits the following coupling. For $I$ uniform on the coordinates, the law of $\sqrt n\,u_I$ has a coupling to $\sqrt2\max(Z,0)$ with mean absolute error at most $\tau$, where $Z$ is standard normal. The estimate first excludes directions at fixed distance from this law on bounded approximations. Truncation and variance normalization preserve a positive exclusion margin on passage to the given finite-variance law. Applying the estimate also to $-A^\top$ covers the other player. \href{https://github.com/Sheltercosmo/minimax-universality/blob/052546ad15879da7a877fe325f36aef5f997388b/proofs/matrix-games/MatrixGames/FiniteVarianceDirectionExclusion.lean}{Finite-variance direction estimate}.
 
 The \href{https://github.com/Sheltercosmo/minimax-universality/blob/052546ad15879da7a877fe325f36aef5f997388b/proofs/matrix-games/MatrixGames/SmoothedValueTailsAndShape.lean}{centered value tail bound} at scale $\sqrt n$ for $n v$ gives $\Pr\{|v|>b/(2\sqrt n)\}\le C_1e^{-c_1n}$, after decreasing $b$ if needed. Eventually $2\epsilon_n\le b/(2\sqrt n)$. If a column strategy $w$ is $2\epsilon_n$-secure, then $\max_i(Aw)_i\le v+2\epsilon_n$ and $\|w\|_2\ge1/\sqrt n$, so $u=w/\|w\|_2$ meets the exclusion threshold. In the coupling the means differ by at most $\tau$. They are $1/(\sqrt n\,\|w\|_2)$ and $1/\sqrt\pi$, respectively. Taking $\tau$ small enough gives $n E(w)\le 2\pi<8$ simultaneously for all such $w$ and, by reflection, for both players. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/proofs/matrix-games/Extensions/NearOptimalStrategyRigidity.lean}{Uniform energy at vanishing security loss}.
 
@@ -426,26 +600,32 @@ Each $\epsilon_n$-equilibrium is $2\epsilon_n$-secure for each player, since the
 \begin{equation}\label{cor:random-cost}
  T_\delta^*(A_n)\asymp n^2+n\eta^2 L/\epsilon_n^2 .
 \end{equation}
-\phantomsection\label{eq:bounded-tolerance}The hypotheses allow atoms. For $\epsilon_n\le b_0\sigma/\sqrt n$ with $b_0>0$ fixed, choose $0<t\le1$ with $2t b_0\sigma\le b/2$. Mix any $2\epsilon_n$-secure strategy $w$ with a same-player exact optimum, assigning mass $t$ to $w$. Linearity makes its security loss at most $2t\epsilon_n$. Coordinatewise nonnegativity gives energy at least $t^2 E(w)$. The small-slack bound gives $E(w)\le 2\pi/(t^2 n)$. Thus with probability at least $1-Ce^{-cn}$, \eqref{cor:random-cost} holds simultaneously for $0<\epsilon\le b_0\sigma/\sqrt n$ and $0<\delta\le1/10$, with constants depending on $b_0$ and the law. \leanref{BoundedToleranceEnergy}{Mixing and energy}; \leanref{BoundedToleranceQueryCost}{uniform query bound}. For a supplied exact saddle with at least $an$ active rows, $\sum_{i\in P}(1-p_i)^2=|P|-2+E(p)$. Its inverse Gaussian information is therefore of order $n\eta^2/\epsilon^2$ for large $n$ at fixed $a>0$, for every $\epsilon>0$. \leanref{RandomBoardLearningComplexity}{Pointwise random-board theorem}.
+\phantomsection\label{eq:bounded-tolerance}The hypotheses allow atoms. For $\epsilon_n\le b_0\sigma/\sqrt n$ with $b_0>0$ fixed, choose $0<t\le1$ with $2t b_0\sigma\le b/2$. Mix any $2\epsilon_n$-secure strategy $w$ with a same-player exact optimum, assigning mass $t$ to $w$. Linearity makes its security loss at most $2t\epsilon_n$. Coordinatewise nonnegativity gives energy at least $t^2 E(w)$. The small-slack bound gives $E(w)\le 2\pi/(t^2 n)$. Thus with probability at least $1-Ce^{-cn}$, \eqref{cor:random-cost} holds simultaneously for $0<\epsilon\le b_0\sigma/\sqrt n$ and $0<\delta\le1/10$, with constants depending on $b_0$ and the law. The \declref{BoundedToleranceEnergy}{mix_optimum_security_energy}{18}{mixing lemma} gives both inequalities for the same interpolated strategy. See the \leanref{BoundedToleranceEnergy}{energy module} and the \leanref{BoundedToleranceQueryCost}{query-cost module}. Its \declref{BoundedToleranceQueryCost}{bounded_tolerance_pointwise_complexity}{47}{uniform probability bound} uses a single board event for every admissible tolerance, confidence, and positive noise proxy in the stated range. For a supplied exact saddle with at least $an$ active rows, $\sum_{i\in P}(1-p_i)^2=|P|-2+E(p)$. Its inverse Gaussian information is therefore of order $n\eta^2/\epsilon^2$ for large $n$ at fixed $a>0$, for every $\epsilon>0$. \leanref{RandomBoardLearningComplexity}{Pointwise random-board theorem}.
 
-\paragraph{The extra logarithm for a common learner.}
-Fix $0<\delta\le1/10$, $\mu\in\R$ and $\sigma,\eta>0$. Now let the entries be Gaussian and evaluate conditional expected cost under Gaussian feedback. In the same small-accuracy regime, for each sequence of globally correct learners the cost is at least $cQ_n$ on a set of boards of probability tending to one. One sequence achieves at most $C Q_n$ on such a set, where
+\subsection{A common learner on a Gaussian board}
+The pointwise certificate already pays for the diffuse weights of a typical equilibrium. A common learner must also find weights that control the largest of many uncertain payoffs. The maximum is where the logarithm enters.
+Fix $0<\delta\le1/10$, $\mu\in\R$ and $\sigma,\eta>0$. Now let the entries be Gaussian and evaluate conditional expected cost under Gaussian feedback. Suppose $\epsilon_n\sqrt n/\sigma\to0$. For each sequence of globally correct learners the cost is at least $cQ_n$ on a set of boards of probability tending to one. One sequence achieves at most $C Q_n$ on such a set, where
 \begin{equation}\label{thm:typical-search}
                          Q_n=n\eta^2\log n/\epsilon_n^2 .
 \end{equation}
 The exceptional set may depend on the learner. Here are the two places where estimating an unknown strategy enters the proof.
 
-First cap the procedure at $t$ queries. Conditional on its record and seed, the board entries are independent Gaussians with posterior variances $(\sigma^{-2}+N_{ij}/\eta^2)^{-1}$. For its reported $q$ the payoffs $Y_i=(Aq)_i$ are conditionally independent, with variances at least $(n\sigma^{-2}+N_i/\eta^2)^{-1}$ by Cauchy--Schwarz, where $N_i=\sum_j N_{ij}$. Fix $\kappa=1/64$, $\xi=\kappa/8$. At least $(1-\xi)n$ rows have $N_i\le t/(\xi n)$, hence conditional standard deviations at least $v=(n\sigma^{-2}+t/(\xi n\eta^2))^{-1/2}$. Choose $z$ so the expected number of these rows above $z$ is $\kappa n/4$. By Hoeffding's inequality fewer than $\kappa n$ rows, including the discarded ones, exceed $z$ with probability $1-o(1)$. At least $\kappa n/8$ retained rows have individual exceedance probability at least $\kappa/8$ at $z$. Each then exceeds $z+v\sqrt{(\log n)/2}$ with probability at least $\Phi(\Phi^{-1}(\kappa/8)-\sqrt{(\log n)/2})$, where $\Phi$ is the standard normal distribution function. This tail times $n$ diverges. Independence gives a gap of at least $v\sqrt{(\log n)/2}$ between the largest and the $\lceil\kappa n\rceil$-th largest payoff with probability $1-o(1)$.
+First cap the procedure at $t$ queries. Conditional on its record and seed, the board entries are independent Gaussians with posterior variances $(\sigma^{-2}+N_{ij}/\eta^2)^{-1}$. Use the reported $q$ on a return by the cap and a fixed simplex vector otherwise. Conditional on the capped record, the payoffs $Y_i=(Aq)_i$ are conditionally independent, with variances at least $(n\sigma^{-2}+N_i/\eta^2)^{-1}$ by Cauchy--Schwarz, where $N_i=\sum_j N_{ij}$. Fix $\kappa=1/64$, $\xi=\kappa/8$. At least $(1-\xi)n$ rows have $N_i\le t/(\xi n)$, hence conditional standard deviations at least $v=(n\sigma^{-2}+t/(\xi n\eta^2))^{-1/2}$. Choose $z$ so the expected number of these rows above $z$ is $\kappa n/4$. By Hoeffding's inequality fewer than $\kappa n$ rows, including the discarded ones, exceed $z$ with probability $1-o(1)$. At least $\kappa n/8$ retained rows have individual exceedance probability at least $\kappa/8$ at $z$. Each then exceeds $z+v\sqrt{(\log n)/2}$ with probability at least $\Phi(\Phi^{-1}(\kappa/8)-\sqrt{(\log n)/2})$, where $\Phi$ is the standard normal distribution function. This tail times $n$ diverges. Independence gives a gap of at least $v\sqrt{(\log n)/2}$ between the largest and the $\lceil\kappa n\rceil$-th largest payoff with probability $1-o(1)$.
 
-An optimal row strategy $p^*$ puts at most $\sqrt{\lceil\kappa n\rceil E(p^*)}$ mass on the leading rows and guarantees the game value. On the high-probability energy event this mass is bounded below one by an absolute constant. The security loss of $q$ is therefore at least a constant times this payoff gap. At $t=\lfloor c'Q_n\rfloor$ with $c'$ small it exceeds $2\epsilon_n$ with probability $1-o(1)$. A valid stop by $t$ thus has joint probability $o(1)$, hence conditional probability $o_{\mathbb P}(1)$. Global correctness bounds invalid stops by $\delta$ on each board, proving the conditional expected-cost lower bound. \leanref{TypicalGaussianBoardLowerBound}{Posterior spacing and the time cap}.
+To transfer this posterior gap to a security loss, order the payoffs $Y_{(1)}\ge\cdots\ge Y_{(n)}$ and put $k=\lceil\kappa n\rceil$. The mass $w$ that any optimal row strategy $p^*$ places on the first $k-1$ rows is at most $\sqrt{(k-1)E(p^*)}$ by Cauchy--Schwarz. On the energy event this is at most $\sqrt{8\kappa}<1$. If $v_A$ denotes the value of the board, security of $p^*$ gives
+\[
+  v_A\le (p^*)^\top A q\le wY_{(1)}+(1-w)Y_{(k)},\qquad
+  Y_{(1)}-v_A\ge(1-w)(Y_{(1)}-Y_{(k)}).
+\]
+This implication is deterministic, so the dependence of $p^*$ on the whole board causes no loss. At $t=\lfloor c'Q_n\rfloor$ with $c'$ small it exceeds $2\epsilon_n$ with probability $1-o(1)$. Let $a_t(A)$ be the conditional probability of a valid return by $t$. Its board average is $o(1)$, so $a_t(A)\le1/4$ on a set of boards of probability tending to one. On each such board global correctness bounds invalid returns by $\delta$, whence $\E_A\tau\ge t(1-\delta-a_t(A))\ge t/2$. \leanref{TypicalGaussianBoardLowerBound}{Posterior spacing and the time cap}.
 
-For the upper bound take $k=\lceil C\eta^2\log(2n/\delta)/(n\epsilon_n^2)\rceil$ observations per cell. Find an empirical saddle $(\widehat p,\widehat q)$, verify it on fresh data and invoke a fresh level-$\delta/2$ exhaustive solver on refusal. For each row, estimate its payoff by allocating $\lceil b\widehat q_j\rceil$ draws per supported column, with $b=\lceil C\eta^2\log(2n/\delta)/\epsilon_n^2\rceil$; use the transposed allocation for columns. Their $2n$ estimates have error at most $\epsilon_n/8$ except with probability $\min(\delta/2,n^{-6})$ or less. Accept when estimated maximum row minus minimum column is at most $\epsilon_n/2$. This proves global validity for all admissible feedback.
+For the upper bound take $k=\lceil C\eta^2\log(2n/\delta)/(n\epsilon_n^2)\rceil$ observations per cell. Find an empirical saddle $(\widehat p,\widehat q)$, verify it on fresh data and invoke a fresh level-$\delta/2$ exhaustive solver on refusal. For each row, estimate its payoff by allocating $\lceil b\widehat q_j\rceil$ draws per supported column, with $b=\lceil C\eta^2\log(2n/\delta)/\epsilon_n^2\rceil$. Transpose this allocation for columns. Their $2n$ estimates have error at most $\epsilon_n/8$ except with probability $\min(\delta/2,n^{-6})$ or less. Accept when estimated maximum row minus minimum column is at most $\epsilon_n/2$. This proves global validity for all admissible feedback.
 
-For Gaussian feedback the posterior mean at the pilot is a positive rescaling and translation by a constant of the empirical board. Its saddle is therefore the empirical saddle. The independent residual board has variance $(\sigma^{-2}+k/\eta^2)^{-1}$ per entry. The empirical board is a positive affine transform of an i.i.d.\ standard Gaussian board. The fixed-tolerance direction bound for its exact strategies gives empirical energies at most $8/n$ except on an exponentially small event. \leanref{GaussianPilotExperiment}{Energy and acceptance of the empirical saddle}. Gaussian tails on the $2n$ residual payoffs now give true gap at most $\epsilon_n/4$ except with probability $O(n^{-6})$. The mean refusal probability is $O(n^{-6})$, so the conditional refusal probability is at most $n^{-2}$ with high probability over boards. The initial and verification stages use $O(n^2+nb)$ queries. The fallback costs $O(n^2(1+b))$ when invoked. These bounds give $O(Q_n)$ on the asserted boards. \leanref{TypicalGaussianLearnerCost}{Conditional two-sided cost}.
+For Gaussian feedback the posterior mean at the pilot is a positive rescaling and translation by a constant of the empirical board. Its saddle is therefore the empirical saddle. The independent residual board has variance $(\sigma^{-2}+k/\eta^2)^{-1}$ per entry. The empirical board is a positive affine transform of an i.i.d.\ standard Gaussian board. The fixed-tolerance direction bound for its exact strategies gives empirical energies at most $8/n$ except on an exponentially small event. \leanref{GaussianPilotExperiment}{Energy and acceptance of the empirical saddle}. Gaussian tails on the $2n$ residual payoffs now give true gap at most $\epsilon_n/4$ except with probability $O(n^{-6})$. The mean refusal probability is $O(n^{-6})$, so the conditional refusal probability is at most $n^{-2}$ with high probability over boards. The initial and verification stages use $O(n^2+nb)$ queries. The fallback costs $O(n^2(1+b))$ when invoked. These bounds give $O(Q_n)$ on the asserted boards. In the \leanref{TypicalGaussianLearnerCost}{Gaussian learner module}, the \declref{TypicalGaussianLearnerCost}{typical_gaussian_learning}{117}{two-sided theorem} places global correctness outside the probability over boards. Its upper bound uses one sequence of rules. Its lower bound quantifies over every such sequence before taking the typical-board limit.
 
 \section{Computing the pointwise cost and the price of adaptation}\label{app:finite}
 
-Write $K=nm$, $D=n+m$, $t(A)=T_\delta^*(A)$, and let $G(A)$ be the closed set of correct reports. Both problems constrain risk globally. The pointwise problem charges queries at $A$ alone. The competitive problem charges them at each $B$ in units of $t(B)$.
+Write $K=nm$, $D=n+m$, $t(A)=T_\delta^*(A)$, and let $G(B)$ denote the closed set of correct reports at $B$. A formula for $t(A)$ must price observations at $A$ under a correctness requirement that ranges over every $B$. This distinction suggests a finite experiment with a third action. A learner may pay a known price to defer to a fresh solver. Deferral protects correctness even where the finite experiment is a poor approximation. To study a common learner, we shall need a different stopping convention because any $B$ may itself be a target.
 
 \subsection{Two reductions for a finite experiment}
 
@@ -456,11 +636,12 @@ For rational $\eta,\xi>0$ the centered laws of sub-Gaussian scale $\eta$ have an
 \end{lemma}
 
 \begin{proof}
-Clip $X$ at $\pm M$ and recenter, at transport cost at most $2\eta^2/M$. Clipping preserves the proxy: the centered exponentials of the clipped and residual parts at the same tilt have nonnegative covariance by monotonicity, and the residual exponential has mean at least one. Replace each bin by its conditional mean, round its mass down to a multiple of $1/J$, and pool the remaining mass at its barycenter. Jensen's inequality preserves the proxy. Rounding sites to mesh $h$ and recentering adds at most $h$ to the sub-Gaussian scale by Hoeffding's lemma and H\"older's inequality. Enumerate the resulting rational tables.
+\emph{Noise.} Clip $X$ at $\pm M$ and recenter, at transport cost at most $2\E X^2/M\le2\eta^2/M$. To see why clipping preserves the proxy, write $X=Y+R$ for its centered clipped part and centered residual. At a common tilt $t$, the two exponentials are monotone in the same direction as functions of $X$, so $\E e^{tX}\ge\E e^{tY}\E e^{tR}\ge\E e^{tY}$. The support of $Y$ fits inside $[-2M,2M]$. Divide this interval into $k$ bins of width at most $b$ and replace each bin by its conditional mean. Round each mass down to a multiple of $1/J$ and pool the remaining mass at its barycenter. Conditional expectation at either step preserves the MGF bound by Jensen's inequality. The transport cost of the two steps is at most $b+4Mk/J$, since the pooled mass is at most $k/J$. Round all sites to the nearest point of a rational mesh of width $h$ and recenter. This costs at most $h$ in transport and increases the sub-Gaussian scale by at most $h$ by Hoeffding's lemma and H\"older's inequality. The resulting tables belong to a finite rational list.
 
-For a centered candidate $Y\in[-M',M']$, $f(t)=2\log\E e^{tY}/t^2$ extends to $f(0)=\E Y^2$ and has tail bound $2M'/|t|$. The third derivative of the log moment generating function is a tilted third centered moment bounded by $8(M')^3$. Taylor's integral formula gives $|f'|\le8(M')^3/3$. A certified rational grid therefore accepts every scale up to $\eta+h$ and only scales up to $\eta+2h$. Contract accepted tables by $\eta/(\eta+2h)$. Choose $M$, bin width and $J$ successively to keep clipping, binning and pooling below $\xi/2$, then $h$ to keep rounding and contraction below $\xi/2$. \leanref{EffectiveSubgaussianNoiseNet}{Certified rational exponential test}.
+Let $k_h=\eta/(\eta+h)$. Multiplying the rounded sites by $k_h$ restores scale $\eta$ for the table that approximates $X$. We must screen every other table before admitting it to the net. The \leanref{EffectiveSubgaussianNoiseNet}{certified rational exponential test} accepts all centered tables of scale at most $\eta$ and guarantees scale at most $\eta+h$ for every accepted table. Here is why a finite test suffices. If $|Y|\le M'$, near zero the bound
+$\E e^{tY}\le1+t^2\E Y^2/2+|t|^3(M')^3$ holds for $|t|M'\le1$. At large tilts $e^{M'|t|}$ suffices. On the compact interval between these regimes one bounds $\E e^{tY}$ at rational grid points $s$, extending each estimate by the factor $e^{M'|t-s|}$. The gap between the squared scales $\eta^2$ and $(\eta+h)^2$ supplies positive margins for choosing the grid and the rational exponential approximations. Multiply the sites of every accepted table once more by $k_h$. All outputs are now admissible. For the approximating table both contractions and rounding move each original site by at most $h+4Mh/\eta$, since the unrounded sites have absolute value at most $2M$ and $1-k_h^2\le2h/\eta$. Choose $M$, then $b$, then $J$, then $h$ so that all transport errors sum to at most $\xi$.
 
-For $\ell$ real reports, $\ell D$ affine inequalities in the $K$ entries of $B$ determine validity. Their arrangement has at most $(1+2\ell D)^{K+1}$ labelings, giving a computable empirical lottery size by uniform sampling. \leanref{ComputableLotterySize}{Uniform report compression}.
+\emph{Reports.} With $\ell$ strategy pairs fixed, their validity on $B$ depends on the signs of $\ell D$ affine functions of its $K$ entries. The arrangement, including its lower-dimensional faces, allows at most $(1+2\ell D)^{K+1}$ labelings. The VC uniform sampling inequality now gives a computable $\ell(\gamma)$ for which an empirical lottery of that length approximates the original error uniformly in $B$. Within a tree we compress each conditional report lottery separately. A run issues at most one report, so the errors of different reporting nodes contribute at most $\gamma$ in total. The two formal conclusions supply an actual coupling for \declref{EffectiveSubgaussianNoiseNet}{effective_noise_net}{65}{every admissible noise law} and a \leanref{ComputableLotterySize}{uniform bound on the number of reports}.
 \end{proof}
 
 \paragraph{Comparison of observations.}
@@ -468,7 +649,11 @@ Add independent $Z\sim{\rm Unif}[-\sigma,\sigma]$, $0<\sigma<\eta$, and transmit
 \[
           \mu+\sqrt{1-\sigma^2/\eta^2}\,(X-\mu)+Z .
 \]
-This law is admissible. Since $\E|X-\mu|\le\eta$, the extra translation costs at most $\sigma/(2\eta)$. Coupling all $NK$ potential draws bounds the transcript discrepancy by $NK$ times the single-draw error, uniformly over randomized adaptive rules.
+The contraction leaves variance proxy $\eta^2-\sigma^2$ for the first summand, while the independent jitter uses at most $\sigma^2$. Since $\E|X-\mu|\le\eta$ and $1-\sqrt{1-u}\le u$ on $[0,1]$, the extra translation costs at most $\sigma/(2\eta)$. Couple the same private seed and the entire $N$-by-$K$ tape of potential draws. If the tapes agree, induction gives identical adaptive choices until termination. A union bound thus gives the two transcript discrepancies
+\[
+   NK\,\xi/(2\sigma),\qquad NK\bigl[h/\sigma+\sigma/(2\eta)\bigr].
+\]
+This argument applies even when there are atoms exactly on a bin boundary.
 
 Let $U(\beta)$ be the budget of the empirical-game solver using $\lceil8(\eta/\epsilon)^2\log(2K/\beta)\rceil$ draws per cell. With probability $1-\beta$ or more, entrywise error is at most $\epsilon/2$ and regret at most $\epsilon$. Round budgets upward throughout. Capping a rule of mean length $T$ after $N_0$ draws and invoking a fresh level-$\gamma$ solver costs at most $U(\gamma)T/N_0$ extra. Mixing a rule of error $\delta+x$ with the level-$\delta/2$ solver with probability $x/(\delta/2+x)$ restores error $\delta$.
 
@@ -478,11 +663,19 @@ Let $U(\beta)$ be the budget of the empirical-game solver using $\lceil8(\eta/\e
 For $n,m\ge1$, rational $\epsilon,\eta,\rho>0$ and rational $0<\delta<1$, an algorithm returns a rational interval of width at most $\rho$ containing $t(A)$. The input $A$ may be rational or supplied by rational matrices $A_j$ with $\|A_j-A\|_\infty\le1/(j+1)$.
 \end{theorem}
 \begin{proof}
-Use $e=\min(1,\rho)/10$, $U_0=U(\delta/2)$ and $\gamma=\min\{\delta/32,e\delta/[32(U_0+1)]\}$. Put $U=U(\gamma)$, choose $N_0>U(U_0+1)/e$, and set $N=N_0+U+1$, $C=N+U$. Truncate the lattice to a window about each target entry. A finite tree may report, query or defer at charge $U$; overflow forces deferral. Choose $\sigma,h,\xi$ so each transcript discrepancy above is at most $\min\{\gamma,e/C\}$. Enlarge the window until $U$ times its target overflow probability is at most $e$, using a union bound on $NK$ sub-Gaussian tails with proxy $\eta^2+\sigma^2$.
+Use $e=\min(1,\rho)/10$, $U_0=U(\delta/2)$ and $\gamma=\min\{\delta/32,e\delta/[32(U_0+1)]\}$. Put $U=U(\gamma)$, choose $N_0>U(U_0+1)/e$, and set $N=N_0+U+1$, $C=N+U$. Truncate the lattice to a window about each target entry. A finite tree may report, query or defer at charge $U$. Overflow forces deferral. Choose $\sigma,h,\xi$ so each transcript discrepancy above is at most $\min\{\gamma,e/C\}$. Enlarge the window until $U$ times its target overflow probability is at most $e$, using a union bound on $NK$ sub-Gaussian tails with proxy $\eta^2+\sigma^2$.
 
-Minimize the maximum expected charge at $A$ over net assignments, subject to probability of an invalid \emph{direct} report at most $\alpha=\delta+3\gamma$ at every real $B$ and every net assignment. Use compressed terminal lotteries and denote the infimum by $V$. Start with a globally correct rule of cost within $\zeta<1$ of $t(A)\le U_0$. Truncation, overflow and reconstruction each cost at most $e$ at $A$. The fresh solver, coupling and output compression increase direct error by at most $\gamma$ each. Sending $\zeta$ to zero gives $V\le t(A)+3e$. Conversely, feeding actual observations to a feasible tree costs at most $e$ extra. The net and the paid fallback give total error at most $\delta+5\gamma$. Restoring confidence costs at most $e$, hence $t(A)\le V+2e$. \leanref{FiniteOracleSandwich}{Two-sided comparison}.
+Let $V$ be the infimum of the worst expected charge at $A$ over public trees with compressed report lotteries. Impose a bound $\alpha=\delta+3\gamma$ on invalid \emph{direct} reports for every real $B$ and every assignment of net laws. Why can the choices at a history be specified by a single tree for all these boards? Each private plan consistent with the same action--bin history has the same product of bin likelihoods under a given environment. This factor cancels from the conditional distribution over plans. At a history of zero reach, the choice has no effect in that environment.
 
-For an atom $v$ the probability of a bin $I$ is $|I\cap[B_{ij}+v-\sigma,B_{ij}+v+\sigma]|/(2\sigma)$. Thus path probabilities are piecewise polynomial, and report invalidity is a finite union of strict polynomial inequalities. A finite real-closed-field sentence tests existence of a tree below any trial charge. Bisect to width $e$. For a Cauchy input, use one rational center within $\kappa$ and enlarge its window by one bin. Choosing $\kappa\le h$ and $CNK\kappa/(2\sigma)\le e$ costs at most another $e$ in each comparison; the constraints already range over every $B$. If bisection gives $[v_-,v_+]$, return $[\max\{0,v_--4e\},v_++3e]$. Its width is at most $8e$. \leanref{ComputingPointwiseQueryCost}{Rational and Cauchy-input algorithms}.
+To simulate a rule of cost at most $t(A)+\zeta$, $0<\zeta<1$, cap it, reconstruct its inputs and defer on overflow. At $A$ the three operations cost at most $e$ apiece. At any $B$ overflow suppresses direct reports, while fallback, reconstruction and report compression add at most $\gamma$ apiece to direct error. Taking $\zeta\downarrow0$ gives $V\le t(A)+3e$. In the other direction, use a feasible tree on real jittered observations. Its charge rises by at most $e$ and its total error, including a fresh solver at deferral, is at most $\delta+5\gamma$. Mixing in the level-$\delta/2$ solver costs at most $10\gamma U_0/\delta\le e$. Thus $t(A)\le V+2e$. The \leanref{FiniteOracleSandwich}{two-sided comparison} is available for any window satisfying the \declref{FiniteOracleSandwich}{finite_oracle_sandwich_at}{30}{target overflow inclusion}.
+
+For an atom $v$ the probability of bin $I$ is $|I\cap[B_{ij}+v-\sigma,B_{ij}+v+\sigma]|/(2\sigma)$. These coefficients are piecewise polynomial in $B_{ij}$. Multiplying along a path and summing over terminal paths yields charge and risk, since failure of a simplex report is a finite disjunction of strict polynomial inequalities. To impose global correctness, first choose the tree coordinates, then test the risk at all real $B$ for each net assignment. Real quantifier elimination decides strict trial thresholds. Bisect between zero and the immediate-deferral price $U$ to width $e$.
+
+For a Cauchy name, work on one rational center within $\kappa\le h$ in sup norm, enlarging its window on both sides by one bin. The constraints on risk already range over all $B$ on this common window. Moving the target through $\kappa$ changes each bin law by at most $\kappa/(2\sigma)$ in total variation. If $CNK\kappa/(2\sigma)\le e$, every tree's target charge changes by at most $e$, hence so does its infimum. For a computed bracket $[v_-,v_+]$ the sandwich gives
+\[
+    \max\{0,v_--4e\}\le t(A)\le v_++3e .
+\]
+The width is at most $8e\le\rho$. In the \leanref{ComputingPointwiseQueryCost}{two evaluator definitions}, the Cauchy version consumes the rational name directly. Its \declref{ComputingPointwiseQueryCost}{real_cost_interval}{29}{correctness theorem} certifies both endpoints and the width. The guarantee concerns accuracy of the returned interval. The policy tree can grow exponentially even with a fixed finite bin alphabet.
 \end{proof}
 
 \subsection{One recursion for both games against a prior}
@@ -492,7 +685,7 @@ Give a finite list of environments target weights $c_i$ for query cost and error
                  M(z)=\|z\|_1-
        \max_{I:\,\bigcap_{i\in I}G(B_i)\ne\varnothing}\sum_{i\in I}z_i .
 \]
-A query costs $\|c\|_1$ plus the sum of the children's optimal losses. The terminal choices give two recursions.
+Indeed a direct report saves the prices of exactly those environments in which it is correct. Conversely any simultaneously feasible subset admits a report saving at least its total price. There are finitely many subsets, and all prices are nonnegative. Randomization cannot improve the minimum of this linear loss. At a query, the vectors $c^{b,y},z^{b,y}$ carry the likelihood of the new observation as well as the previous reach probability. At these unnormalized weights, the query costs $\|c\|_1$ and the continuation costs are summed directly over $y$. The terminal choices give two recursions.
 \begin{itemize}
 \item In a finite window put $S=\min\{M(z),U\|c\|_1\}$, $W_0=S$. At positive depth take the lesser of $S$ and the cheapest query, valuing the overflow child at $U\|c^{b,\partial}\|_1$.
 \item On the whole lattice put $W_0=0$ (free abstention at the horizon). At positive depth take the lesser of $M(z)$ and the cheapest query. For each finite list, each child sum has finite support.
@@ -503,16 +696,18 @@ Minimize the worst expected charge divided by a positive target normalization $d
 $W_N((\pi_i/d_i)_i,z)-\alpha\|z\|_1$, where $\pi$ is a probability distribution on target environments in the list and $z$ gives nonnegative prices to alternatives. An environment absent from one group receives zero weight for that group.
 \end{lemma}
 \begin{proof}
-At each public history store the part of the policy's reach mass allocated to each query, to deferral if allowed, and to a measure on reports. The root has unit mass. A child's reach mass equals the parent's mass allocated to that query; observation likelihoods are applied separately for each environment. These flow equalities describe a compact convex policy space, also for the countable lattice, by weak compactness of measures on the report simplexes and product compactness. Dividing by positive reach mass recovers conditional decisions. An environment has finitely many reachable bins at each node. Its cost is continuous and affine; its direct error is affine and lower semicontinuous because invalidity is open. If the constraints at a trial cost are infeasible, some finite subcollection is already infeasible. The finite convex upper image is closed. Strict error feasibility follows by deferring immediately in the window or by querying up to abstention on the lattice. Separation of its epigraph gives cost multipliers $\pi_i\ge0$ of sum one and error prices $z_i\ge0$. Backward induction minimizes the resulting weighted charge and gives precisely $W_N$. The formal instances use \leanref{PaidOraclePriorDuality}{unit target normalization and paid deferral} and \leanref{CompetitiveLatticeDuality}{board-specific normalization and abstention at the horizon}.
+\emph{From policies to a finite witness.} At each public history allocate the policy's reach mass among queries, deferral if allowed, and a subprobability measure on reports. At the root the mass is one. For each query and bin, the child's reach mass equals the parent's allocation to that query. These are private-randomization masses, and the environment's observation likelihoods are applied separately. The consistency constraints are closed and affine. Weak compactness of measures of mass at most one on the compact report space and product compactness give a compact convex set of flows, even for the countable lattice. Dividing by positive reach masses recovers a policy. For a fixed environment only finitely many bins can be reached before the horizon. Its expected charge is therefore continuous and affine. Direct error is affine and lower semicontinuous, by openness of the set of invalid reports. Its upper constraints are consequently closed. Compactness now implies that infeasibility at a trial ratio $r$ already occurs on a finite list.
+
+\emph{Pricing a finite witness.} Take the upper image of the normalized costs and error probabilities on that list. Convexity follows by mixing. For closedness, a convergent sequence of upper bounds has a subnet of witnessing flows converging in the compact flow space, and lower semicontinuity preserves the bounds. Strictly separating $(r\mathbf1,\alpha\mathbf1)$ from this upper image gives nonnegative coefficients for cost and error. The sum of cost coefficients must be positive. Indeed a policy with no direct errors exists (immediate deferral, or querying to horizon abstention), and $\alpha>0$ rules out a separating functional supported only on error coordinates. Normalize the cost coefficients to sum to one. The resulting weighted loss is minimized by the recursion, so its value minus $\alpha\|z\|_1$ exceeds $r$. Conversely, a feasible policy bounds every such price by its worst normalized charge. Taking limits in $r$ proves the assertion. The formal endpoints are \leanref{PaidOraclePriorDuality}{paid deferral with unit normalization} and \leanref{CompetitiveLatticeDuality}{horizon abstention with board-specific normalization}. The \declref{CompetitiveLatticeDuality}{competitive_lattice_value}{95}{lattice value identity} takes closed good-report sets and positive target normalizations as hypotheses.
 \end{proof}
 
-For pointwise evaluation use the paid tree at $e=\min(1,\rho)/16$; target weights $\pi$ live on the net laws at $A$. Immediate deferral bounds the dual by $U-\alpha\|z\|_1$, so prices of total mass $\lambda>U/\alpha$ can be discarded. Sample $k$ alternatives from the normalized price weights. At each history the likelihood is fixed for each sampled environment; multiplying it by the invalid-report indicator preserves the bound $(1+2kD)^{K+D+1}$ on label patterns, by lifting $(p,q)$ to $(p,q,p\otimes q)$. If $J$ bounds the number of histories, choose $a=e/[(1+U/\alpha)(J+1)]$ and $k$ with $ka^2\ge4$ and $8J(1+4kD)^{K+D+1}e^{-ka^2/32}<1$. Uniform sampling then changes the integrated error price of every policy by at most $\lambda Ja\le e$. With $\Theta$ a list of $k$ real alternatives and net assignments,
+For pointwise evaluation use the paid tree at $e=\min(1,\rho)/16$. The target weights $\pi$ live on the net laws at $A$. Immediate deferral bounds the dual by $U-\alpha\|z\|_1$, so prices of total mass $\lambda>U/\alpha$ can be discarded. Sample $k$ alternatives from the normalized price weights. At each history the likelihood is fixed for each sampled environment. Multiplying it by the invalid-report indicator preserves the bound $(1+2kD)^{K+D+1}$ on label patterns, by lifting $(p,q)$ to $(p,q,p\otimes q)$. If $J$ bounds the number of histories, choose $a=e/[(1+U/\alpha)(J+1)]$ and $k$ with $ka^2\ge4$ and $8J(1+4kD)^{K+D+1}e^{-ka^2/32}<1$. Uniform sampling then changes the integrated error price of every policy by at most $\lambda Ja\le e$. With $\Theta$ a list of $k$ real alternatives and net assignments,
 \begin{equation*}
  \left|t(A)-\sup_{\pi,\Theta,\ 0\le\lambda\le U/\alpha}
       \{W_N(\pi,\lambda\mathbf 1/k)-\alpha\lambda\}\right|\le\rho .
  \tag{F1}\label{eq:pointwise-prior}
 \end{equation*}
-Compressing the dual problem's unrestricted report lotteries adds $\gamma$ to direct error, with confidence repair costing at most $12\gamma U_0/\delta\le2e$. The unrestricted primal is within $3e$ of $t(A)$ and list approximation costs at most $e$. Rational data admit an exact threshold test. \leanref{BoundedPriorApproximation}{Bounded-list approximation}; \leanref{BoundedPriorThresholdAlgorithm}{price test}.
+Compressing the dual problem's unrestricted report lotteries adds $\gamma$ to direct error, with confidence repair costing at most $12\gamma U_0/\delta\le2e$. The unrestricted primal is within $3e$ of $t(A)$ and list approximation costs at most $e$. Rational data admit an exact threshold test. \leanref{BoundedPriorApproximation}{Bounded-list approximation} and \leanref{BoundedPriorThresholdAlgorithm}{price test}.
 
 \subsection{A common learner and the exact competitive limit}\label{app:competitive}
 
@@ -522,20 +717,20 @@ Suppose $n,m\ge2$. Set $t_0=(1-\delta)\max\{\lfloor n/2\rfloor,\lfloor m/2\rfloo
 \end{equation}
 To construct it set $R_0=U_0/t_0$ and $e=at_0/[100(1+R_0)]$. The semialgebraic denominator $d(B)=V(B)+2e$ lies between $t(B)$ and $t(B)+5e$. Round one draw per cell down to form an integer center $w$. If $2CK\exp[-S^2/(2\eta^2)]\le e$, the box of radius $S+1$ about $w$ misses $B$ with probability at most $e/C$. Enlarge each center’s window to cover the target windows in its box. Minimize $f$ subject to global direct error $\le\alpha$ and local charge $\le f d(B)$ throughout the box. $F_a$ is the supremum over real centers. Its closed upper cut requires a feasible tree for every center and positive slack, with risk tested on all real matrices.
 
-For the lower bound on $R$, the cutoff adds at most $(U/N_0)R\le e/t_0$ since $R\le R_0$, and binning and overflow add $2e/t_0$. Thus $F_a\le R+3e/t_0$. Conversely run a tree of ratio $f=F_a+a$ at the selected integer center on fresh data. The missed box, net comparison and confidence repair cost at most $e$ each, giving ratio at most $f+(K+5ef+3e)/t_0$. The tree coordinates admit computable approximations. For $\delta\le1/2$, $K/t_0\le6\min(n,m)$; the discovery lower bound gives $R\asymp\max\{\min(n,m),F_{1/100}\}$. \leanref{LocalAdaptationTheorem}{Calibrated bounds}; \leanref{ComputedAdaptationLearner}{common learner}.
+For the lower bound on $R$, the cutoff adds at most $(U/N_0)R\le e/t_0$ since $R\le R_0$, and binning and overflow add $2e/t_0$. Thus $F_a\le R+3e/t_0$. Conversely run a tree of ratio $f=F_a+a$ at the selected integer center on fresh data. The missed box, net comparison and confidence repair cost at most $e$ each, giving ratio at most $f+(K+5ef+3e)/t_0$. The tree coordinates admit computable approximations. For $\delta\le1/2$, $K/t_0\le6\min(n,m)$ and the discovery lower bound gives $R\asymp\max\{\min(n,m),F_{1/100}\}$. \leanref{LocalAdaptationTheorem}{Calibrated bounds} and \leanref{ComputedAdaptationLearner}{common learner}.
 
-For an exact identity use the full-lattice recursion. Take $\gamma\downarrow0$, $c_0=1-\delta\le t_0$, $U(\gamma)/N_0\le\gamma$, and choose the grid so $KN^2[\sigma/(2\eta)+h/\sigma+\xi/(2\sigma)]\le c_0\gamma$. With $\alpha=\delta+2\gamma$, finite-prior duality identifies the optimal normalized lattice cost with
+For an exact identity the pilot scan would have a fixed cost at every resolution. Keep the whole lattice instead. Take a sequence $\gamma\downarrow0$, $c_0=1-\delta\le t_0$, and $U(\gamma)/N_0\le\gamma$. Put $N=N_0+U(\gamma)+1$ and choose the grid so $KN^2[\sigma/(2\eta)+h/\sigma+\xi/(2\sigma)]\le c_0\gamma$. With $\alpha=\delta+2\gamma$, finite-prior duality identifies the optimal normalized lattice cost with
 \begin{equation}\label{thm:prior-ratio-exact}
  V_\gamma=\sup_{\Theta,\pi,z\ge0}
  \{W_N((\pi_i/t(B_i))_i,z)-\alpha\|z\|_1\},
  \qquad R=\lim_{\gamma\downarrow0}V_\gamma .
 \end{equation}
-Here $\Theta$ has arbitrary finite length and $\pi$ is a probability vector. To verify convergence, apply the forward cutoff and coupling bounds to a rule of ratio $R+\gamma$. They give $V_\gamma\le(1+\gamma)(R+\gamma)+\gamma$. Conversely transfer a lattice rule of ratio $V_\gamma+\gamma$ to the real observations. Its cost ratio is at most $V_\gamma+2\gamma$; abstention requires $N$ queries, so running the fallback on that event multiplies cost by at most $1+U(\gamma)/N$. Error is at most $\delta+4\gamma$. Confidence repair gives
+Here $\Theta$ has arbitrary finite length and $\pi$ is a probability vector. For a real rule of ratio at most $R+\gamma$, the Markov cutoff at each target multiplies expected cost by at most $1+U(\gamma)/N_0$. Reconstruction adds at most $c_0\gamma$ expected cost, hence at most $\gamma$ to the ratio. Its truncated fallback and the coupling use at most $2\gamma$ additional error. This gives $V_\gamma\le(1+\gamma)(R+\gamma)+\gamma$. In the reverse direction the real-data simulation of a lattice rule of ratio $V_\gamma+\gamma$ has ratio at most $V_\gamma+2\gamma$. If $Q$ is its query count, abstention implies $Q=N$. The expected additional fallback charge is thus at most $U(\gamma)\E Q/N$, a relative penalty valid even on an easy target. The net and the fallback give error at most $\delta+4\gamma$. Confidence repair gives
 \[
  R\le(1+\gamma)(V_\gamma+2\gamma)
                    +8\gamma U_0/(\delta c_0).
 \]
-Letting $\gamma\downarrow0$ proves the limit. Dividing observations by $\sqrt c$ reduces arbitrary real proxy $c>0$ and accuracy $\epsilon>0$ to unit proxy and accuracy $\epsilon/\sqrt c$. \leanref{PhysicalCompetitivePriorLimit}{Real-proxy competitive limit}.
+Letting $\gamma\downarrow0$ proves the limit. Scaling each observation by $1/\sqrt c$ preserves query count and sends a tolerance $\epsilon$ to $\epsilon/\sqrt c$ at unit proxy. In the \leanref{PhysicalCompetitivePriorLimit}{real-proxy limit}, the \declref{PhysicalCompetitivePriorLimit}{physical_competitive_prior_limit}{16}{formal convergence statement} supplies a sequence of calibrated lattice parameters for each positive sequence $\gamma_j\to0$.
 
 \section{Simultaneous budgets and additive approximations}
 Consider a finite nonempty family of target matrices $A_i$ in common dimensions $n,m\ge2$. Keep the full observation model and global correctness requirement. Write $T_P(A_i)$ for the worst expected count at target $i$, and $\mathcal P$ for the correct rules with finite costs on this family.
@@ -545,18 +740,62 @@ For any finite real vector $b$ the following are equivalent. For every $s>0$ the
 $\inf_{P\in\mathcal P}\sum_i w_iT_P(A_i)\le\sum_iw_ib_i$.
 \end{theorem}
 \begin{proof}
-Let $U$ be the set of finite componentwise upper bounds on the cost vector of a rule in $\mathcal P$. An exhaustive solver gives a point of $U$. Randomizing between globally correct policies preserves correctness. In each noise environment the cost is linear in the mixing probability, so taking the coordinatewise worst laws makes $U$ convex. Its closure is upper and consists exactly of budgets achievable to arbitrary positive slack. A point outside the closure is strictly separated from it. The separating linear functional is nonnegative on every coordinate vector by upperness. Normalize its coefficients to sum to one to obtain a prior violating the asserted inequality. Conversely each weight test is necessary by averaging a simultaneously achievable budget. \leanref{FiniteFamilyBudgets}{Criterion for the operational costs}.
-\end{proof}
-\phantomsection\label{eq:additive-transport}A simple computable benchmark applies when $\max_{ij}|A_{ij}-M_{ij}|\le r$ with $M_{ij}=u_i+v_j$. Each unilateral gain differs by at most $2r$. Thus every strict pair at $(A,\epsilon)$ stays strict at $(M,\epsilon+2r)$ with smaller or equal precision cost. If $2r<\epsilon$, the reverse comparison uses $(M,\epsilon-2r)$. Writing $F_A$ for the certificate infimum at price $L$, $G(t)$ for the pure additive saddle's precision at tolerance $t$, and $K=n+m-1$, the additive comparison yields
+Let $U$ be the set of finite componentwise upper bounds on the cost vector of some rule in $\mathcal P$. The exhaustive solver makes $U$ nonempty. Mixing two globally correct policies with probability $\theta$ preserves correctness and gives, for each $i$,
 \[
- K+\tfrac12 L G(\epsilon+2r)\le F_A \le K+L G(\epsilon-2r).
+ T_{\rm mix}(A_i)
+ =\sup_{\nu}\{\theta\,\E_{i,\nu}\tau_P+(1-\theta)\E_{i,\nu}\tau_Q\}
+ \le\theta T_P(A_i)+(1-\theta)T_Q(A_i).
 \]
-Taking $M_{ij}=A_{i1}+A_{1j}-A_{11}$ makes both bounds evaluable in $O(nm)$ arithmetic operations. \leanref{NearAdditiveCertificates}{Envelope transport and operational bounds}.
+Hence $U$ is convex and upper. Moreover, $b\in\overline U$ exactly when every $b+s\mathbf1$, $s>0$, belongs to $U$. If $b$ lies outside, strict separation gives a nonzero $w$ with $w\cdot b<\inf_{u\in U} w\cdot u$. A negative coordinate of $w$ would send this infimum to $-\infty$ along a positive coordinate ray in $U$. After normalizing $w$ to sum to one, the right-hand infimum is precisely the infimum of the prior-weighted policy cost. Conversely average the costs of a single rule meeting $b+s\mathbf1$ and let $s\downarrow0$. The \leanref{FiniteFamilyBudgets}{operational separation theorem} expresses the \declref{FiniteFamilyBudgets}{common_policy_to_slack_iff_prior}{247}{order of the policy and prior quantifiers} using positive slack on both sides. The worst noise law is taken separately at each target before those costs are averaged.
+\end{proof}
+\subsection{What the first row and column reveal}
+\phantomsection\label{eq:additive-transport}Suppose $\|A-M\|_\infty\le r$ with $M_{ij}=u_i+v_j$. The two expected payoffs in a unilateral gain each move by at most $r$. A strict pair at $(A,\epsilon)$ therefore retains its footprint and at least its old slack at $(M,\epsilon+2r)$. When $2r<\epsilon$, a strict pair at $(M,\epsilon-2r)$ transfers to $(A,\epsilon)$ by the same argument. Write $F_A$ for the certificate infimum at price $L$, $G(t)$ for the pure additive saddle's precision at tolerance $t$, and $k=n+m-1$ for its footprint. Proposition~\ref{th:additive} on the two shifted additive boards yields
+\[
+ k+\tfrac12 L G(\epsilon+2r)\le F_A \le k+L G(\epsilon-2r).
+\]
+For $M_{ij}=A_{i1}+A_{1j}-A_{11}$, the maximizing row $i_*$ and minimizing column $j_*$ can be read from the two borders. Write $d_i=A_{i_*1}-A_{i1}$ and $e_j=A_{1j}-A_{1j_*}$. Then
+\[
+ G(t)=\eta^2\!\left[\sum_{i\ne i_*}(t+d_i)^{-2}
+                    +\sum_{j\ne j_*}(t+e_j)^{-2}\right].
+\]
+One pass over the entries computes $r=\|A-M\|_\infty$ and both endpoints. For $r\le\epsilon/8$, $G(\epsilon+2r)$ and $G(\epsilon-2r)$ each differ from $H_{\rm add}=G(\epsilon)$ by only a universal factor, including at ties. Theorem~\ref{main} then gives $t(A)\asymp D+L H_{\rm add}$ for $\delta\le1/10$. \leanref{NearAdditiveCertificates}{Envelope transport and operational bounds}.
 
-For unknown $A$, one globally correct rule samples the first column and row to propose a pair, tests its deviations on fresh samples, and interleaves a uniform fallback. If this anchored fit satisfies $\|A-M\|_\infty\le\epsilon/8$, the rule costs $O(T_\delta^*(A))$ whenever $\delta\le1/10$ and $L\ge\log(n+m)+\log(2+\log(2+\eta^2/\epsilon^2))$. On the hidden-row family of Section~\ref{thm:discovery}, every globally correct rule incurs cost $\Omega(nm)$ on some member.
+\paragraph{From a supplied fit to a common learner.}
+The border fit above prices a named board. On an unknown board, how can a learner use the border and still return a correct answer when the interior contradicts it? Fresh validation gives a way to do so. For $0<\delta\le1/10$, the following policy is globally $\delta$-correct. On every board with $r\le\epsilon/8$ its expected cost is at most
+\[
+ C\bigl(D+H_{\rm add}\Lambda\bigr),\qquad
+ \Lambda=L+\log D+\log(2+\log(2+\eta^2/\epsilon^2)).
+\]
+
+\emph{Selection and validation.} Start epoch $\ell=0,1,\ldots$ with a fresh budget $N_\ell=D2^\ell$, let $u_\ell=1+\lfloor\log_2 N_\ell\rfloor$ and put $\lambda_\ell=\log(64D u_\ell(\ell+1)^2/\delta)$. In the first column, eliminate rows more than $2h_t$ below the empirical leader at dyadic counts $t$ per surviving action, where $h_t=\eta\sqrt{2\lambda_\ell/t}$. Select the last survivor or the empirical leader when $h_t\le\epsilon/16$. Do the corresponding minimization on the first row. For the proposed pair $(i,j)$, test \emph{every} competing row and column using fresh independent differences of the two relevant entries. At dyadic counts $t$, discharge a comparison when its empirical gain plus $2\eta\sqrt{\lambda_\ell/t}$ is at most $\epsilon$. Return the pair when every comparison has passed. Restart if the next draw exceeds the epoch budget. Alternate these draws with a single persistent empirical-game solver of risk $\delta/2$, and stop when either procedure returns.
+
+\emph{Global risk.} Conditional on reaching an epoch, each anchor estimate misses its radius with probability at most $2e^{-\lambda_\ell}$ at a given dyadic count. The same bound holds for each validation estimate conditional on the selected pair, because its independent differences have proxy $2\eta^2$. A union bound over at most $2Du_\ell$ potential checks gives $\delta/[16(\ell+1)^2]$. On their common good event validation implies true regret at most $\epsilon$ on any board. The fixed-budget fallback guarantees termination. Adding its risk to the sum of the epoch bounds gives total error below $\delta$.
+
+\emph{Cost on a nearly additive board.} On an accurate epoch a best anchor survives every elimination. An action of gap $g$ is discarded as soon as $4h_t<g$, unless the accuracy cutoff or a singleton has already ended the search. Thus a competing action takes $O(1+\eta^2\lambda_\ell/(\epsilon+g)^2)$ draws, using dyadic rounding and $\max(g,\epsilon)\ge(g+\epsilon)/2$. The best action's draws can be charged to a competitor present at the last update. The selected row has gap $\widehat d\le\epsilon/8$, and the selected column obeys the same bound. For the deviation to row $k$ the true slack is at least
+\[
+    \epsilon+d_k-\widehat d-2r\ \ge\ 5\epsilon/8+d_k .
+\]
+Once twice its validation radius fits inside that slack the comparison passes. Replacing the omitted row $i_*$ by the selected row $i$ in the inverse-square sum costs at most a factor two, since
+$(\epsilon+d_i)^{-2}\ge(8/9)^2\epsilon^{-2}$ whenever $i\ne i_*$. The column calculation is identical. The \declref{AnchoredElimination}{validation_charge}{87}{validation charge inequality} combines this exchange with a factor four for halving the slack. Thus selection and validation together need at most $C_1(D+H_{\rm add}\lambda_\ell)$ draws on an accurate epoch.
+
+Take the first $\ell_0$ with $N_{\ell_0}\ge C_0(D+H_{\rm add}\Lambda)$. Since $H_{\rm add}\le D\eta^2/\epsilon^2$, the index is at most $1+\log_2[C_0(1+(\eta^2/\epsilon^2)\Lambda)]$. Substitution in $\lambda_{\ell_0}$ shows that $\lambda_{\ell_0}=O(\Lambda+\log(2+\log C_0))$, so a universal $C_0$ pays for the entire accurate epoch. Later budgets double, while $\lambda_{\ell+1}\le\lambda_\ell+3\log2\le2\lambda_\ell$. Conditional on reaching any of these epochs the chance of another restart is at most $1/8$. The expected sum of their budgets is bounded by $N_{\ell_0}\sum_{j\ge0}2^j8^{-j}=4N_{\ell_0}/3$. Earlier budgets sum to less than $N_{\ell_0}$, and interleaving doubles the bound. In the regime $L\ge\Lambda-L$ this one learner is constant-competitive throughout the class. Lean checks the selection, slack, validation and geometric-budget inequalities in this proof. The fresh-sample concentration and assembly of the stochastic policy are the probabilistic argument above. On the hidden-row family of Section~\ref{app:discovery-refined}, the discovery bound \hyperref[thm:discovery]{for $\delta\le1/10$} forces $\Omega(nm)$ queries on some member for every globally correct rule.
+
+
+\clearpage
+\pdfbookmark[1]{Checking the proofs in Lean}{lean-replay}
+\section*{Checking the proofs in Lean}
+To inspect the main statement in Lean~4.19.0, open a file in the Lake project and enter
+\begin{quote}\small\ttfamily\raggedright
+import MatrixGames.EquilibriumCertificates\\
+open GameUniqueness.EquilibriumCertificates.AdaptiveExperiment\\
+\#check pointwise\_certificate\_bounds
+\end{quote}
+The displayed type exposes the two dimensions, the positive variance proxy and tolerance, and the bound on $\delta$. To see where the converse uses a posterior argument, the \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/PosteriorProofDependencies.lean}{posterior dependency check} follows the proof term to its aggregation lemma. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/RandomBoardProofDependencies.lean}{random-board dependency check} does the same for strategy energy and Gaussian discovery. From the repository root, {\small\texttt{python verify.py --fetch}} builds the pinned project, runs these checks and the axiom audit, replays the local declarations in a fresh kernel environment, and compares their exported propositions with the public index.
 
 \begin{thebibliography}{9}
 \bibitem{Maiti} A. Maiti. \href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem: Optimal instance-dependent sample complexity for finding Nash equilibrium in two player zero-sum matrix games}. COLT, PMLR 291, 6230--6234, 2025.
 \bibitem{ZhouCode} H. Zhou. \href{https://github.com/Sheltercosmo/minimax-universality/tree/052546ad15879da7a877fe325f36aef5f997388b}{\emph{Minimax Universality in Random Matrix Games}}. Lean~4 proof repository, revision 052546a.
+\bibitem{GK} A. Garivier and E. Kaufmann. \href{https://proceedings.mlr.press/v49/garivier16a.html}{Optimal best arm identification with fixed confidence}. COLT, PMLR 49, 998--1027, 2016.
+\bibitem{DK} R. Degenne and W. M. Koolen. \href{https://proceedings.neurips.cc/paper_files/paper/2019/file/60cb558c40e4f18479664069d9642d5a-Paper.pdf}{Pure exploration with multiple correct answers}. NeurIPS 32, 2019.
 \end{thebibliography}
 \end{document}

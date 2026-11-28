@@ -16,6 +16,7 @@ EVIDENCE = ROOT / "verification" / "matrix-games"
 PUBLIC_IMPORT = "MatrixGames.EquilibriumCertificates"
 PAPER = ROOT / "paper" / "equilibrium-certificates-and-the-price-of-confidence.tex"
 TECHNICAL_PAPER = ROOT / "paper" / "technical-proofs.tex"
+LEAN_SOURCE_REVISION = "b78201c7c2492f8132b33028308b014ff4bce6c7"
 
 
 def require(condition, message):
@@ -100,6 +101,28 @@ def claim_map(filename, public):
     return mapping
 
 
+def verify_declaration_links(text, public):
+    """Check that the line highlighted by every proof link declares the named symbol."""
+    url = ("https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/"
+           + LEAN_SOURCE_REVISION + r"/proofs/matrix-games/MatrixGames/EquilibriumCertificates/#1.lean\#L#3")
+    require(r"\newcommand{\declref}[4]{\href{" + url + "}{#4}}" in text,
+            "Unexpected declaration link template")
+    anchors = re.findall(r"\\declref\{(\w+)\}\{(\w+)\}\{([1-9]\d*)\}\{", text)
+    require(anchors and len(anchors) == len(re.findall(r"\\declref\b(?!\})", text)),
+            "A declaration link is missing its module, symbol, line number, or caption")
+    for module, name, line in anchors:
+        path = PROJECT / "MatrixGames/EquilibriumCertificates" / (module + ".lean")
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        pos = int(line) - 1
+        require(pos < len(lines), f"Line outside {module}.lean: {line}")
+        decl = re.match(r"^\s*(?:noncomputable\s+)?(theorem|lemma|def|structure|abbrev)\s+"
+                        + re.escape(name) + r"(?=\s|$)", lines[pos])
+        require(decl, f"Expected {module}.{name} at line {line}")
+        if decl.group(1) in {"theorem", "lemma"}:
+            require((module, name) in public, f"Source anchor missing from the theorem index: {module}.{name}")
+    return len(anchors)
+
+
 def verify_manuscript(rows):
     public = {(mod.split(".")[-1], name.split(".")[-1]) for mod, name, _ in rows if not name.startswith("_private.")}
     _, _, reader_statements = manuscript_references(PAPER)
@@ -152,8 +175,9 @@ def verify_manuscript(rows):
         require(re.fullmatch(r"[A-Za-z]\w*", module) and
                 (PROJECT / "MatrixGames/EquilibriumCertificates" / (module + ".lean")).is_file(),
                 f"Missing technical proof module: {module}")
-    print(f"Matched {len(locators)} technical results to {len(technical_map)} declaration references "
-          f"and checked {len(links)} source links.", flush=True)
+    anchor_count = verify_declaration_links(text, public)
+    print(f"Matched {len(locators)} technical results to {len(technical_map)} declaration references. "
+          f"Checked {len(links)} module links and {anchor_count} declaration-line links.", flush=True)
 
 
 def main():

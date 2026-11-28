@@ -654,5 +654,5 @@
   "review/certificate-paper-theorems.tsv": "b28b05ef2e7faa432dac686f6094869a73fdca79eb8507500904827a227a145f",
   "review/technical-proof-theorems.tsv": "035fd867ce9a33ecef2a5304fea105e921f8a5e86ee58de35cd22b38a56e42bd",
   "verification/matrix-games/theorem-statements.tsv": "c80de7410c590699cb14d9750d0e0737de98f40bc7385d8a1cfdc22ebfc06e59",
-  "verify.py": "c28c215be7cdc36005126328318f012dd8b253f17f347ae73f3b510e36390326"
+  "verify.py": "c8b5ba23550caa8c594b44660bbd0d615fe330d76d71844ab22b65d6dc774fa5"
 }
