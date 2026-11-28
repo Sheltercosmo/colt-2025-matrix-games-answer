@@ -1,6 +1,6 @@
 # Equilibrium certificates from noisy payoffs
 
-This guide connects the results of *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games* to their proofs. The reader’s edition introduces the experiment and its applications. The technical proofs derive the bounds and map 35 results and proof steps to 80 public declaration references. [Definition audit](definition-audit.md) · [Reader’s edition](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Technical proofs](../paper/technical-proofs.pdf) · [Technical concordance](../review/technical-proof-theorems.tsv) · [Reader’s theorem map](../review/certificate-paper-theorems.tsv)
+This guide connects the results of *Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games* to their proofs. The reader’s edition introduces the experiment and its applications. The technical proofs derive the bounds and map 35 results and proof steps to 81 public declaration references. [Definition audit](definition-audit.md) · [Reader’s edition](../paper/equilibrium-certificates-and-the-price-of-confidence.pdf) · [Technical proofs](../paper/technical-proofs.pdf) · [Technical concordance](../review/technical-proof-theorems.tsv) · [Reader’s theorem map](../review/certificate-paper-theorems.tsv)
 
 Three shorter arguments are worth reading alongside their formal statements.
 

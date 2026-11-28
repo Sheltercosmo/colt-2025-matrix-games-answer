@@ -37,3 +37,4 @@ F1	PhysicalPriorPriceCircuit	packetPrice_correct
 F1	BoundedPriorThresholdAlgorithm	boundedPriorTest_correct
 cor:random-cost	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity
 th:joint-budgets	FiniteFamilyBudgets	joint_budget_iff_prior
+th:joint-budgets	FiniteFamilyBudgets	common_policy_to_slack_iff_prior

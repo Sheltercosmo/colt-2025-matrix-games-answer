@@ -241,4 +241,42 @@ theorem joint_budget_iff_prior (A : I → Fin n → Fin m → ℝ) {c : ℝ≥0}
     rw [ENNReal.ofReal_toReal (finite i)]
     exact le_iSup (fun E : CellLaws (A i) c => expected P E) E
 
+/-- On the left one policy must meet every target budget for the chosen slack.
+On the right the policy may also depend on the prior. Both sides take the worst
+cell laws separately at each target and require finite costs there. -/
+theorem common_policy_to_slack_iff_prior (A : I → Fin n → Fin m → ℝ) {c : ℝ≥0} {ε δ : ℝ}
+    (hc : 0 < c) (he : 0 < ε) (hd : 0 < δ) (b : I → ℝ) :
+    (∀ s : ℝ, 0 < s → ∃ P : Rule n m, globallyCorrect P c ε δ ∧
+      ∀ i, worstAt P (A i) c ≠ ⊤ ∧ (worstAt P (A i) c).toReal ≤ b i + s) ↔
+    ∀ w : I → ℝ, (∀ i, 0 ≤ w i) → (∑ i, w i) = 1 →
+      ∀ γ : ℝ, 0 < γ → ∃ P : Rule n m, globallyCorrect P c ε δ ∧
+        (∀ i, worstAt P (A i) c ≠ ⊤) ∧
+        price w (fun i => (worstAt P (A i) c).toReal) < price w b + γ := by
+  rw [← joint_budget_iff_prior A hc he hd b, Metric.mem_closure_iff]
+  constructor
+  · intro common s hs
+    obtain ⟨P, safe, cost⟩ := common (s/2) (half_pos hs)
+    let x := fun i => b i + s/2
+    refine ⟨x, ⟨fun i => ENNReal.toReal_nonneg.trans (cost i).2, P, safe, ?_⟩,
+      (dist_pi_lt_iff hs).2 ?_⟩
+    · intro i E
+      calc
+        expected P E ≤ worstAt P (A i) c := le_iSup (fun E : CellLaws (A i) c => expected P E) E
+        _ = ENNReal.ofReal (worstAt P (A i) c).toReal := (ENNReal.ofReal_toReal (cost i).1).symm
+        _ ≤ ENNReal.ofReal (x i) := ENNReal.ofReal_le_ofReal (cost i).2
+    · intro i
+      rw [Real.dist_eq, abs_lt]
+      dsimp [x]
+      constructor <;> linarith
+  · intro near s hs
+    obtain ⟨x, ⟨xn, P, safe, bound⟩, close⟩ := near s hs
+    refine ⟨P, safe, fun i => ?_⟩
+    have cap : worstAt P (A i) c ≤ ENNReal.ofReal (x i) := iSup_le (bound i)
+    have coord := (dist_pi_lt_iff hs).1 close i
+    rw [Real.dist_eq, abs_lt] at coord
+    refine ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top cap, ?_⟩
+    have realCap := ENNReal.toReal_mono ENNReal.ofReal_ne_top cap
+    rw [ENNReal.toReal_ofReal (xn i)] at realCap
+    linarith [coord.1]
+
 end GameUniqueness.EquilibriumCertificates.AdaptiveExperiment.FiniteFamily

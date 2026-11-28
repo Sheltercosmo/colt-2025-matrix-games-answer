@@ -49,7 +49,7 @@ A globally $\delta$-correct learner $\Pi$ stops almost surely and returns a memb
  T_\delta^*(A)=\inf_{\Pi\ \mathrm{globally}\ \delta\text{-correct}}T_\Pi(A),
  \qquad L=\log(1/\delta).
 \]
-For instance, a learner can begin by testing the pure pair above and run a general solver if the test fails. A different first guess may do better on another matrix. Taking the infimum at each $A$ captures the cost when that first guess is well chosen. Later we ask how much a single learner pays to choose it from the data.
+Every learner sees only the payoffs it samples. One might test the pure pair above first and run a general solver if the test fails. The infimum can favor a different first guess at each $A$. A learner fixed across a family must use the same rule for choosing what to test on every matrix.
 
 \paragraph{The statistical experiment.}
 For each cell $b$, let $\nu_b$ be a probability law on $\R$ with mean $A_b$ and
@@ -288,7 +288,7 @@ Low rank also permits smaller supports. On a rank-$r$ board, express $A^\top p$ 
 
 \section{Finding a certificate from observations}\label{sec:discovery}
 
-Theorem~\ref{main} allows a different learner to make the first proposal at each matrix. How much does a single learner spend to find a proposal worth testing? Measure its cost at each matrix in units of the pointwise optimum. The best worst-case ratio is
+One learner can find an approximate equilibrium on every unknown matrix by estimating all entries and solving the empirical game. How close can its cost come to the pointwise optimum on every matrix? The smallest worst-case ratio is
 \[
        R_{n,m}=\inf_{\Pi}\sup_A T_\Pi(A)/T_\delta^*(A),
 \]

@@ -182,7 +182,7 @@
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteExperimentBellman.lean": "e00b5cfc2f35382e967598185f1a9468fe0e8deab15fe7fa5d1c5b546b0ab0fd",
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteExperimentGeometry.lean": "c368177839f2ca4e89083f2d15a5377edcc68bce15dcb4dc7fa789470036268c",
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteExperimentSeparation.lean": "c15a558f992c6bfd901dbe91deaf7e212f42ae9f5f6b718e3864fce655095312",
-  "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFamilyBudgets.lean": "de9c0cf36dcc63d6f6508b8ea736dc6b0db61239e8c25fc5f69101d95815c1c3",
+  "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFamilyBudgets.lean": "85ceb2e76bcab7a68b3f5423d60bb9a508324d3dfcdd8c205cb9843d65315d17",
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFeedbackMeasurability.lean": "08c5eb1ce85e44d2d138209bf598bd3b49a71d1a691a5a4232050dccce2fa37c",
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFeedbackProgram.lean": "ec5f8fb5a2f525b9fbe1571296a3a04cd87929d38368626ca7b9113236d5185b",
   "proofs/matrix-games/MatrixGames/EquilibriumCertificates/FiniteFeedbackRisk.lean": "621dfd4194829070041b8a16dabfd61d3befafb0b062f92bce9d3eb5e2f0e3c1",
@@ -651,8 +651,8 @@
   "review/RandomBoardProofDependencies.lean": "c272a9d947aa170739ace49aa3eb851677d6093488972acee6573802f2d4d197",
   "review/RationalExperimentExamples.lean": "901cb64204130e7ea6d25e0f131ae1da1600d9a9876f53cfb709600da23c2faf",
   "review/algorithm_examples.py": "5308d9991cfe5f484c5d9f39ea7e63ec98c47e25df1b624c31f3d41822e4e6c4",
-  "review/certificate-paper-theorems.tsv": "92c22793ea0438a4d12f8140a13dd88bad77e75fef2bbb676260fde79f3db851",
-  "review/technical-proof-theorems.tsv": "628d792854a005bbe94127e5dca88c5881bd53a61337bc4e4b25f621535ef018",
-  "verification/matrix-games/theorem-statements.tsv": "0d695aa25f3890a4067d4535e8261002bca29e2311c54189e9d249e5b11b15c2",
+  "review/certificate-paper-theorems.tsv": "b28b05ef2e7faa432dac686f6094869a73fdca79eb8507500904827a227a145f",
+  "review/technical-proof-theorems.tsv": "035fd867ce9a33ecef2a5304fea105e921f8a5e86ee58de35cd22b38a56e42bd",
+  "verification/matrix-games/theorem-statements.tsv": "c80de7410c590699cb14d9750d0e0737de98f40bc7385d8a1cfdc22ebfc06e59",
   "verify.py": "c28c215be7cdc36005126328318f012dd8b253f17f347ae73f3b510e36390326"
 }

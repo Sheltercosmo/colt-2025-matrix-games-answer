@@ -42,7 +42,7 @@ The row and column slacks are $s_i=\epsilon+u-(Aq)_i$ and $t_j=\epsilon-u+(p^\to
 \begin{theorem}[Pointwise certificate]\label{main}
 For $0<\delta\le1/10$, $T_\delta^*(A)\asymp\inf_{x\ {\rm strict}}(K_x+LH_x)$.
 \end{theorem}
-In particular the expression on the right is the minimum of $ma+nb-ab+Lh_{a,b}$ over support budgets $1\le a\le n$, $1\le b\le m$. Here $h_{a,b}$ is the infimum of $H_x$ over strict pairs with at most those support sizes. This identity follows from monotonicity of the cell count and using the actual support of each candidate as its budget. The problem in the converse is to charge both terms to the \emph{same} report. First we prove this converse and its matching upper bound. Then we evaluate the formula and ask what changes when a single learner must locate the inexpensive report from observations.
+In particular the right side is the minimum of $ma+nb-ab+Lh_{a,b}$ over $1\le a\le n$, $1\le b\le m$, where $h_{a,b}$ is the infimum of $H_x$ over strict pairs with at most those support sizes. This follows by monotonicity of the cell count and by taking the actual support as the budget. The converse must charge both terms to the \emph{same} report. Every learner uses only its private seed and the sampled payoffs. The infimum in $T_\delta^*(A)$ is taken separately at each target $A$. A common learner uses one rule across the entire family.
 
 \section{Proving the certificate formula}\label{sec:proof}
 
@@ -552,6 +552,8 @@ Let $U$ be the set of finite componentwise upper bounds on the cost vector of a 
  K+\tfrac12 L G(\epsilon+2r)\le F_A \le K+L G(\epsilon-2r).
 \]
 Taking $M_{ij}=A_{i1}+A_{1j}-A_{11}$ makes both bounds evaluable in $O(nm)$ arithmetic operations. \leanref{NearAdditiveCertificates}{Envelope transport and operational bounds}.
+
+For unknown $A$, one globally correct rule samples the first column and row to propose a pair, tests its deviations on fresh samples, and interleaves a uniform fallback. If this anchored fit satisfies $\|A-M\|_\infty\le\epsilon/8$, the rule costs $O(T_\delta^*(A))$ whenever $\delta\le1/10$ and $L\ge\log(n+m)+\log(2+\log(2+\eta^2/\epsilon^2))$. On the hidden-row family of Section~\ref{thm:discovery}, every globally correct rule incurs cost $\Omega(nm)$ on some member.
 
 \begin{thebibliography}{9}
 \bibitem{Maiti} A. Maiti. \href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem: Optimal instance-dependent sample complexity for finding Nash equilibrium in two player zero-sum matrix games}. COLT, PMLR 291, 6230--6234, 2025.
