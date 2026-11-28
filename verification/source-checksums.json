@@ -641,11 +641,12 @@
   "proofs/third-party/real-root-queries/NOTICE": "e9ab13ac5b1840bf34c5410e50cf4d23f804222aa43971096702527cf01b6fe9",
   "proofs/third-party/real-root-queries/README.md": "9936c26f7234f4b30627e208813557f33c93e8c4600cddf9fcb0515f75b5f546",
   "review/LakeModuleOwnership.lean": "550e1d387153db5d35e07f32685feafe6b953f6922cac93bf8e7c6c1161f7c6b",
+  "review/ModelSemantics.lean": "84ebdad051785a1243f23816d997074541480d11b986d394ca574d5785eacd7a",
   "review/PosteriorProofDependencies.lean": "2e8f310946c6c2edce9d83c47a3af0fd35e7c9c1e0f0a83d571af3cd5f605f16",
   "review/RandomBoardProofDependencies.lean": "c272a9d947aa170739ace49aa3eb851677d6093488972acee6573802f2d4d197",
   "review/RationalExperimentExamples.lean": "901cb64204130e7ea6d25e0f131ae1da1600d9a9876f53cfb709600da23c2faf",
-  "review/certificate-paper-theorems.tsv": "2d7e94154cfb2a1019ba72d56d2a9732dae633d97fb21cc3b7107197d729ba52",
-  "review/technical-proof-theorems.tsv": "e35a01622eb2a548922e35d285cb5e9551750503cce8c9eb88463aacd62583ff",
+  "review/certificate-paper-theorems.tsv": "d24bf7c6f43b6c52043c64fa93f164c9e4e4eb2e612288d2ebb1c387ef569263",
+  "review/technical-proof-theorems.tsv": "487f94b8b94b5fe3796f94905ab54a6e7eb5a6f81075729ac3b74afb192c0350",
   "verification/matrix-games/theorem-statements.tsv": "a7a6d5493eca9e6e7da21567816ee50986e611a427d79504d23086b2853ec516",
-  "verify.py": "5f98f2f104a9e1b4bac021df0f1bbd1bec0b5b76e1ac44c2136524326c409612"
+  "verify.py": "f9f648fc9ab180fc393f635b06cb2465e7f681e8d9c01c42fc16cd210987dd15"
 }

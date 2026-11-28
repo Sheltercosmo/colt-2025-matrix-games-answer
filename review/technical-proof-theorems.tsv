@@ -76,3 +76,4 @@ cor:random-cost	MixedStrategyPrecision	precision_of_weight_cap
 eq:bounded-tolerance	BoundedToleranceEnergy	mix_optimum_security_energy
 eq:bounded-tolerance	BoundedToleranceEnergy	bounded_tolerance_energy
 eq:bounded-tolerance	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity
+cor:random-cost	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity

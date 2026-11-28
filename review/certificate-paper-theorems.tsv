@@ -35,3 +35,4 @@ F1	BoundedPriorApproximation	bounded_prior_tendsto
 F1	FinitePriorPriceCircuit	priorCircuit_eval
 F1	PhysicalPriorPriceCircuit	packetPrice_correct
 F1	BoundedPriorThresholdAlgorithm	boundedPriorTest_correct
+cor:random-cost	BoundedToleranceQueryCost	bounded_tolerance_pointwise_complexity
