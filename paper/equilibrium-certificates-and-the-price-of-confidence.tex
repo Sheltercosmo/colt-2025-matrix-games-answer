@@ -10,6 +10,8 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{subproposition}{Proposition}[theorem]
+\renewcommand{\thesubproposition}{\thetheorem\alph{subproposition}}
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{sublemma}{Lemma}[section]
 \newcommand{\E}{\mathbb E}
@@ -83,9 +85,9 @@ For budgets of $a$ rows and $b$ columns, let $h_{a,b}$ be the infimum of $H_x$ o
        \min_{\substack{1\le a\le n\\1\le b\le m}}
                   \{ma+nb-ab+Lh_{a,b}\},
 \end{equation}
-since the intercept increases with either budget and each report is available at its own support sizes. Thus every support budget offers a line in the confidence price $L$. Maiti's COLT 2025 question asks for a single expression of the form $H_1(A)L+H_2(A)$~\cite{Maiti}. Whether an envelope such as \eqref{eq:envelope} can be replaced by one line depends on how much is gained by changing supports.
+since the intercept increases with either budget and every report occurs at its own support sizes. Can a single line $H_1(A)L+H_2(A)$ describe this envelope, as Maiti asks in the COLT 2025 problem~\cite{Maiti}?
 
-
+For i.i.d.\ Gaussian entries of variance $\sigma^2$ and Gaussian feedback, Appendix~\ref{sec:random-certificates} shows that discovery on typical boards raises the pointwise cost by a sharp factor of order $\log n$ at fixed confidence and $\epsilon_n=o(\sigma/\sqrt n)$. As the required success probability tends to zero, Appendix~\ref{sec:rare} obtains the sharp order of the worst pointwise cost using a lottery that returns a recommendation without sampling on most runs. Given $A$ to arbitrary precision and rational experiment parameters, Appendix~\ref{sec:computing} encloses $T_\delta^*(A)$ between rational bounds to any prescribed accuracy.
 
 \paragraph{Relation to pure exploration.}
 In best-arm identification, changing the law of an arm charges the learner in proportion to its expected number of pulls~\cite{KCG}. Garivier and Kaufmann~\cite{GK} use this principle to optimize the sampling allocation for a unique best arm and to attain the resulting characteristic time as $\delta\downarrow0$ in one-parameter bandit models. For matrix games with Gaussian feedback, fixing a report makes the calculation particularly transparent because an alternative need only cross one of its deviation hyperplanes. Section~\ref{sec:proof} derives the exact distance to that hyperplane.
@@ -380,16 +382,20 @@ For the matching upper bound, stage $\ell$ estimates every entry to within $g/32
 A variant also hides a strategy weight in the usable row. Enough distinguishable weights make a lucky guess unlikely even at small required success probability, giving $R_{n,m}\ge c\min(n,m)$ over the whole confidence range. For sufficiently small $\delta$ at fixed dimensions and noise-to-tolerance ratio, a pilot that doubles its budget until it resolves the margins, followed by validation at those margins, gives the matching worst-case bound $R_{n,m}\le C\min(n,m)$.
 
 \subsection{One learner for nearly additive games}\label{sec:anchor-discovery}
-In the hidden-row family the border gives no hint which row is usable. For additive payoffs, a single column ranks every row correctly and a single row ranks every column. A learner can act on those rankings even without knowing how much the payoffs depart from additivity, provided it checks the resulting candidate on fresh data.
+In the hidden-row family the border gives no hint which row is usable. In an additive game the first column ranks all rows and the first row ranks all columns. A learner can therefore use the border to choose a candidate and fresh data to test it.
 
-Use the first row and column to define $M_{ij}=A_{i1}+A_{1j}-A_{11}$. Write $D=n+m$, $\omega=\max_{ij}|A_{ij}-M_{ij}|$ and $\sigma_{\mathrm{rel}}^2=\eta^2/\epsilon^2$. The gaps below the largest entry in the first column and above the smallest entry in the first row give exactly the additive gaps $d_i,e_j$ of $M$ in Section~\ref{sec:structure}. Thus they determine its pure-saddle precision $H_{\mathrm{add}}$, including when there are ties. For $n,m\ge2$ and $0<\delta\le1/10$, one globally correct learner $\Pi$ satisfies, simultaneously on all boards with $\omega\le\epsilon/8$,
+Write $M_{ij}=A_{i1}+A_{1j}-A_{11}$, $\omega=\max_{ij}|A_{ij}-M_{ij}|$, $D=n+m$ and $\sigma_{\mathrm{rel}}^2=\eta^2/\epsilon^2$. The gaps from the maximum of the first column and the minimum of the first row are the additive gaps of $M$. They determine its pure-saddle precision $H_{\mathrm{add}}$ as in Section~\ref{sec:structure}, including ties.
+
+\begin{subproposition}[Learning from the first row and column]\label{prop:anchored-learner}
+There are universal constants $c,C>0$ such that for any $n,m\ge2$, $\epsilon,\eta>0$ and $0<\delta\le1/10$, one globally $\delta$-correct learner $\Pi$ achieves the following bounds on every matrix with $\omega\le\epsilon/8$.
 \begin{equation}\label{eq:anchor-cost}
 \begin{aligned}
  c(D+H_{\mathrm{add}}L)&\le T_\delta^*(A)\le T_\Pi(A)\\
  &\le C\!\left[D+H_{\mathrm{add}}\{L+\log D+\log(2+\log(2+\sigma_{\mathrm{rel}}^2))\}\right].
 \end{aligned}
 \end{equation}
-The constants are universal. The learner uses anchor samples to choose the actions and fresh deviation samples to validate their intersection. Estimating $\omega$ itself would require looking inside the board, a preliminary search the validation step allows the learner to skip. Appendix~\ref{app:anchored} gives the algorithm and proof.
+\end{subproposition}
+Validation lets the learner exploit a small residual $\omega$ without first measuring it across the board. Appendix~\ref{app:anchored} gives the algorithm and proof.
 
 Two regimes are visible in \eqref{eq:anchor-cost}. When $L\ge\log D+\log(2+\log(2+\sigma_{\mathrm{rel}}^2))$, the confidence price pays for identifying the actions, so $\Pi$ is constant-competitive throughout the class. Even at fixed confidence it attains the optimal order $D$ wherever the precision term in the upper bound is at most $D$. Whether the logarithmic overhead is necessary on the rest of the class remains open.
 
@@ -626,7 +632,7 @@ The absolute minimax cost is $M_{n,m}=\inf_\Pi\sup_A T_\Pi(A)$. For fixed shorte
 Small supports make the shorter simplex searchable one coordinate at a time. With fresh validation at each proposal and a restart after a failed test, confidence amplification costs only $(n+m)(\eta^2/\epsilon^2)L$ in additional precision. The upper comparison constant can depend on $s$; its sharp dimension dependence at fixed confidence as both sides grow remains open.
 
 \section{Computing and finding a certificate near an additive game}\label{app:anchored}
-The anchor fit $M_{ij}=A_{i1}+A_{1j}-A_{11}$ connects the two questions in \eqref{eq:anchor-cost}. On a supplied matrix we can compute the residual $\omega$ and use it to price a certificate. A learner seeing only samples can still use the first row and column to suggest a pure pair. The question for that learner is how to recognize a good suggestion without first measuring the residual on the entire board.
+The anchor fit $M_{ij}=A_{i1}+A_{1j}-A_{11}$ connects the two bounds in Proposition~\ref{prop:anchored-learner}. On a supplied matrix we can compute the residual $\omega$ and use it to price a certificate. A learner seeing only samples can still use the first row and column to suggest a pure pair. The question for that learner is how to recognize a good suggestion without first measuring the residual on the entire board.
 
 \paragraph{A computable bracket.}
 Write $G(t)=\eta^2[\sum_{i\ne i_*}(t+d_i)^{-2}+\sum_{j\ne j_*}(t+e_j)^{-2}]$ for $t>0$ and $K_0=D-1$. Let $U_x$ be $K_0+LH_x$ for $x=(e_{i_*},e_{j_*})$ evaluated on the actual board, or $+\infty$ if it is not strict. Every known board satisfies
@@ -682,18 +688,18 @@ Maiti specifies unit-sub-Gaussian, mean-zero noise~\cite{Maiti}. Here the scale 
 \[
  \Pr_{B,\nu}(\tau<\infty)=1,\qquad \Pr_{B,\nu}(x_\tau\notin G(B))\le\delta .
 \]
-A stop at stage zero costs zero, and the expected count is $\sum_{t\ge0}\Pr_{B,\nu}(\tau>t)\in[0,\infty]$. The formal model permits arbitrary real output vectors. Replacing an off-simplex output by a fixed pure pair is measurable, preserves the stopping time and can only decrease error, so the infimum over globally correct learners agrees with the simplex-report formulation in Section~\ref{sec:intro}.
+Stopping at time zero is free, and the expected count is $\sum_{t\ge0}\Pr_{B,\nu}(\tau>t)$. Lean permits off-simplex reports. Replacing each by a fixed pure pair is measurable, preserves the stopping time and can only reduce error, so the infimum agrees with Section~\ref{sec:intro}.
 
 \paragraph{Formalization and reproducibility.}
-The public repository~\cite{CertCode} contains the Lean~4 proofs, a \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/certificate-paper-theorems.tsv}{concordance for statements 1--12 and (F1)}, and an \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/docs/definition-audit.md}{audit of the statistical definitions}. For the anchored learner, Lean verifies the perturbation, elimination, validation and geometric budget inequalities. Appendix~\ref{app:anchored} gives the stochastic argument. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/tree/main/examples}{runnable examples} implement that learner and the bracket for the certificate objective. Run \mbox{python verify.py -\kern0pt-fetch} from the repository root to rebuild and replay the proofs.
+The repository~\cite{CertCode} maps \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/review/certificate-paper-theorems.tsv}{statements 1--12 and (F1) to Lean declarations} and \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/blob/main/docs/definition-audit.md}{audits the statistical definitions}. Appendix~\ref{app:anchored} proves the stochastic guarantee in Proposition~\ref{prop:anchored-learner}. Lean checks its perturbation, elimination, validation and budget inequalities. The \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer/tree/main/examples}{examples} implement the learner and the certificate bracket. To rebuild and replay the proofs, run \mbox{python verify.py -\kern0pt-fetch} from the repository root.
 
 \begin{thebibliography}{99}
-\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}
+\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
 \raggedright
 \bibitem{Maiti} A. Maiti. \href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem: Optimal instance-dependent sample complexity for finding Nash equilibrium in two player zero-sum matrix games}. COLT, PMLR 291, 6230--6234, 2025.
 \bibitem{MJR} A. Maiti, K. Jamieson and L. Ratliff. \href{https://proceedings.mlr.press/v206/maiti23a.html}{Instance-dependent sample complexity bounds for zero-sum matrix games}. AISTATS, PMLR 206, 9429--9469, 2023.
 \bibitem{Poiani} R. Poiani, M. Bernasconi and A. Celli. \href{https://arxiv.org/abs/2505.22473}{Pure exploration with infinite answers}. AISTATS, 2026. Preprint arXiv:2505.22473.
-\bibitem{CertCode} H. Zhou. \href{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer}{\emph{Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games}}. Lean~4 proofs and sampling algorithms.
+\bibitem{CertCode} H. Zhou. \emph{Equilibrium Certificates and the Price of Confidence in Noisy Matrix Games}. Lean~4 proofs and sampling algorithms. \url{https://github.com/Sheltercosmo/colt-2025-matrix-games-answer}.
 \bibitem{ZhouCode} H. Zhou. \href{https://github.com/Sheltercosmo/minimax-universality/tree/052546ad15879da7a877fe325f36aef5f997388b}{\emph{Minimax Universality in Random Matrix Games}}. Lean~4 proof repository, revision 052546a.
 \bibitem{KCG} E. Kaufmann, O. Cappé and A. Garivier. \href{https://www.jmlr.org/papers/v17/kaufman16a.html}{On the complexity of best-arm identification in multi-armed bandit models}. JMLR 17, 1--42, 2016.
 \bibitem{GK} A. Garivier and E. Kaufmann. \href{https://proceedings.mlr.press/v49/garivier16a.html}{Optimal best arm identification with fixed confidence}. COLT, PMLR 49, 998--1027, 2016.
